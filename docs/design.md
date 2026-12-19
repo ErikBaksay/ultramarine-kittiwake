@@ -26,7 +26,7 @@ Use paired tracks from the wheels, powder responding to slip and acceleration, e
 
 ## Designer proposals
 
-Show the game mid-drive. Keep the camera high above the car, with a readable roof silhouette, room to see the next turn, traffic for scale, tyre tracks, snow spray and a small speed display. Compare art direction at a playable zoom. These are screenshot mockups in the planning conversation. No direction has been selected.
+Show the game mid-drive. Keep the camera high above the car, with a readable roof silhouette, room to see the next turn, traffic for scale, tyre tracks, snow spray and a small speed display. Compare art direction at a playable zoom. These are screenshot mockups in the planning conversation. See the [roadmap](roadmap.md) for the selected combination.
 
 | Name | Role | Direction | In-game view |
 | --- | --- | --- | --- |

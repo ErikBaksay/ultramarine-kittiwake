@@ -1,13 +1,14 @@
 # Roadmap and decisions
 
-**Current stage — 0, refining the brief.** No implementation has started. The next creative review covers the three choices below. Record accepted choices here with a date and short rationale.
+**Current stage — 1, driving prototype.** Lake Run is ready for Erik to compare Grip and Drift. Check turn-in, recovery and visibility through the double bend before expanding the world.
+
+**2026-12-19 · Art direction.** Combine Silver Crossing's lake texture and readable car silhouette with Birch & Ember's warm afternoon light and Arctic Silver's detailed snowy roads. Use the approved orange coupe as the overhead vehicle reference. The first prototype uses a fixed north-up camera, one rotating sprite and an illustrated lakeside road.
 
 ## Open decisions
 
 | Choice | Options | Proposed starting point |
 | --- | --- | --- |
-| [Game direction](design.md#designer-proposals) | Silver Crossing, Tramline, Night Shift | Compare the three concepts before choosing a camera. [Earlier mood studies](design.md#art-proposals) remain available. |
-| [Camera](design.md#camera-options) | A vertical, B slightly angled, C rotating | B if sprite cost and occlusion are manageable |
+| [Camera](design.md#camera-options) | A vertical, B slightly angled, C rotating | Test the fixed overhead car against the slightly angled scenery first |
 | Handling | A arcade, B simcade, C simulation | B with optional stability assistance for relaxed driving |
 
 Also open are the baseline devices, browser and input support, benchmark thresholds and practical extent of procedural terrain. The [technology and budgets](engineering.md) are starting hypotheses.
