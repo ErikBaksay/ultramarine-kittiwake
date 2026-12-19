@@ -9,7 +9,8 @@ A top-down winter driving game for the browser. Take a long coastal road, turn i
 | [Game and art direction](docs/design.md) | Driving feel, world, visual proposals and asset production |
 | [Engineering](docs/engineering.md) | Browser stack, world streaming, performance budgets and delivery |
 | [Roadmap and decisions](docs/roadmap.md) | Open choices, milestones and evidence needed to move forward |
-| [Team workflow](AGENTS.md) | Roles, delegation, verification and repository conventions |
+| [Working agreement](AGENTS.md) | Session defaults and repository conventions |
+| [Team and model playbook](docs/workflow.md) | Specialist assignments, model selection, handoffs and cost checks |
 
 ## Priorities
 
