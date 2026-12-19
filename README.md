@@ -2,17 +2,20 @@
 
 A top-down winter driving game for the browser. Take a long coastal road, turn inland through the spruce forest, or spend an evening learning to drift around a frozen lake. Driving is the point. Racing and progression are optional ideas.
 
-## Lake Run
+## River Valley
 
-Open [index.html](index.html) directly in a modern browser. No installation or server is required. Keep the assets folder and game.js beside the page.
+Open [index.html](index.html) directly in a modern browser. Keep the JavaScript files and assets folder beside the page. No installation or server is required.
 
-Use **WASD** or **arrow keys** to drive. Down brakes and then reverses. Start in **Drift**. Accelerate to about 30 km/h and steer into a bend. Ease off the steering to straighten up. Hold **Space** for a bigger slide. Press **M** for Grip, where sliding is available on demand with **Space**. Press **R** to restart. Touch controls appear on small screens and touch devices.
+- Drive with **WASD** or the **arrow keys**. Down brakes and then reverses.
+- Use **Grip** for all driving. Above 25 km/h, hold **Space** while steering to slide. Release to recover. Touch controls include a Slide button.
+- Press **M** or tap **Map** to pause and see your position. Select a road to move there or go back to resume. **R** resets to the bridge approach.
+- Head east for the lake and cliff roads, west for the mountain pass and old town. The south harbour has a wide practice yard.
 
-The first handling prototype uses plain JavaScript and Canvas 2D with a fixed 60 Hz simulation. Try both modes on the same bend. The road is bounded by snowbanks. Traffic, open lake driving, audio and deployment are future work.
+This finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowbanks bound the roads. Traffic is visual and can pass through the player. Audio and deployment are future work.
 
 ### Artwork
 
-The lake background combines four overlapping detail tiles generated from the original lake artwork, baked into one 2234 × 2234 texture. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
+The Nordic coast was generated for this project using the approved winter artwork as a style reference. Nine overlapping detail passes were aligned and blended offline. Nearby WebP tiles load over a lower-resolution overview. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
 
 | Document | What to find there |
 | --- | --- |

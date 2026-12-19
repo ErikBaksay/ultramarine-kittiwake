@@ -1,6 +1,6 @@
 # Roadmap and decisions
 
-**Current stage — 1, driving prototype.** Lake Run is ready for Erik to compare Grip and Drift. Check turn-in, recovery and visibility through the double bend before expanding the world.
+**2026-12-19 · First connected region.** River Valley replaces the test loop. Grip is the sole handling model, with a slide assist on Space. The new region brings forward parts of stages 3–5. Validate junctions, drift recovery and tile performance before further expansion.
 
 **2026-12-19 · Art direction.** Combine Silver Crossing's lake texture and readable car silhouette with Birch & Ember's warm afternoon light and Arctic Silver's detailed snowy roads. Use the approved orange coupe as the overhead vehicle reference. The first prototype uses a fixed north-up camera, one rotating sprite and an illustrated lakeside road.
 
@@ -9,7 +9,6 @@
 | Choice | Options | Proposed starting point |
 | --- | --- | --- |
 | [Camera](design.md#camera-options) | A vertical, B slightly angled, C rotating | Test the fixed overhead car against the slightly angled scenery first |
-| Handling | A arcade, B simcade, C simulation | B with optional stability assistance for relaxed driving |
 
 Also open are the baseline devices, browser and input support, benchmark thresholds and practical extent of procedural terrain. The [technology and budgets](engineering.md) are starting hypotheses.
 
