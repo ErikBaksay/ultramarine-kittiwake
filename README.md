@@ -11,7 +11,7 @@ Open [index.html](index.html) directly in a modern browser. Keep the JavaScript 
 - Press **M** or tap **Map** to pause and see your position. Select a road to move there or go back to resume. **R** resets to the bridge approach.
 - Head east for the lake and cliff roads, west for the mountain pass and old town. The south harbour has a wide practice yard.
 
-This finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowbanks bound the roads. Traffic is visual and can pass through the player. Audio and deployment are future work.
+This finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowbanks bound the roads. Traffic is visual and can pass through the player. Audio is future work.
 
 ### Artwork
 
@@ -31,3 +31,7 @@ The Nordic coast was generated for this project using the approved winter artwor
 - Put detail into pre-rendered artwork so modest hardware has little work to do each frame.
 - Make adding a car or neighbourhood a repeatable content task.
 - Ship an original portfolio game as a static site on GitHub Pages through GitHub Actions, with no paid runtime services.
+
+## GitHub Pages
+
+Select **GitHub Actions** as the source in [Pages settings](https://github.com/ErikBaksay/ultramarine-kittiwake/settings/pages). Updates to `main` trigger the [deployment workflow](https://github.com/ErikBaksay/ultramarine-kittiwake/actions/workflows/pages.yml). After the first successful run, [play River Valley](https://erikbaksay.github.io/ultramarine-kittiwake/).
