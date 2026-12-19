@@ -24,6 +24,16 @@ Give fictional cars different wheelbases, grip and power delivery. Start customi
 
 Use paired tracks from the wheels, powder responding to slip and acceleration, exhaust in cold air, falling snow, headlights and surface-dependent tyre sounds. Preserve recent tracks within a bounded local cache. Test how long they need to last for a return trip to feel convincing.
 
+## Designer proposals
+
+Show the game mid-drive. Keep the camera high above the car, with a readable roof silhouette, room to see the next turn, traffic for scale, tyre tracks, snow spray and a small speed display. Compare art direction at a playable zoom. These are screenshot mockups in the planning conversation. No direction has been selected.
+
+| Name | Role | Direction | In-game view |
+| --- | --- | --- | --- |
+| Saga | Art Director | Silver Crossing | A red estate on a monochrome photographic ice road. Red marker poles trace the route through windblown snow. |
+| Liv | Visual Designer | Tramline | A yellow hatchback slides across an inked city junction. Bold contours separate traffic and tram rails from the snow. |
+| Eira | World Designer | Night Shift | A mint coupe threads through a pixel-art mill district. Orange windows and cool loading bays light the route. |
+
 ## Art proposals
 
 The three concept images are in the planning conversation. They illustrate mood and composition. Their perspective, road geometry and vehicle scale have yet to be validated for play.

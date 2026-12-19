@@ -6,6 +6,7 @@ Start with [the roadmap](docs/roadmap.md). Read only the relevant parts of [desi
 
 Erik owns creative direction and driving feel. Atlas is the lead for the current task, responsible for scope, integration and the local commit. Roles are assignments, not always-running agents. See [the playbook](docs/workflow.md) for specialist briefs, model IDs, escalation and measurement.
 
+- Label each team member and their individual proposals, briefs and reports as `Name | Role` using the [roster](docs/workflow.md#specialist-roster).
 - Use one agent by default. Finish small work in the active session. Use scripts for repeated checks.
 - For a new session or explicitly requested model selection, target Luna Low for mechanical edits, Luna Extra High for bounded logic with a clear check, Sol Low for established code patterns and Sol Medium for general implementation. Use Terra Medium for visual inspection and Astra Low for design synthesis or polish. These are recommendations, not automatic model switches.
 - Define the outcome, allowed scope and cheapest meaningful check. Delegate only bounded independent work when the benefit outweighs duplicated context. Keep one writer per file and integration with Atlas. No recursive delegation.

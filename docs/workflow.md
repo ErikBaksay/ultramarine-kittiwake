@@ -26,21 +26,21 @@ The person starting a session selects the main model. This document does not cha
 
 Erik approves the look and feel. Atlas owns integration. One person or agent can wear several hats. The task table takes precedence over role defaults.
 
-| Role | Usual starting choice | Deliverable |
-| --- | --- | --- |
-| Atlas · technical direction | Sol Medium | Scope, interfaces, integrated result, sole local commit |
-| Saga · art direction | Astra Low | Comparable concepts and approved visual rules. Use the image tool for actual artwork |
-| Liv · visual inspection | Terra Medium | Requested crop or browser evidence of scale, seams or occlusion |
-| Axel · vehicle dynamics | Sol Medium | Handling changes with repeatable steering and braking inputs |
-| Rune · rendering | Sol Medium | Sprite batching, streaming and measured texture residency |
-| Eira · world design | Astra Low | Route rhythm, landmarks and layout briefs for approved regions |
-| Nils · traffic | Sol Medium | Lane following and junction cases |
-| Mika · asset pipeline | Sol Low | Format adapters and validation using existing tools |
-| Freya · sound | Sol Medium | Original engine and surface sounds with bounded active voices |
-| Vera · performance | Sol Medium | Reproducible route and before/after frame-time evidence |
-| Olli · test cases | Luna Extra High | Boundary fixtures from explicit rules, independent of the implementation |
-| Ida · records | Luna Low | Manifest entries and concise decision updates from supplied facts |
-| Bo · delivery | Sol Low | Routine packaging checks. Use Sol Medium to establish Pages deployment |
+| Name | Role | Usual starting choice | Deliverable |
+| --- | --- | --- | --- |
+| Atlas | Technical Director | Sol Medium | Scope, interfaces, integrated result, sole local commit |
+| Saga | Art Director | Astra Low | Comparable concepts and approved visual rules. Use the image tool for actual artwork |
+| Liv | Visual Designer | Terra Medium | Visual concepts, requested crops or browser evidence of scale, seams or occlusion |
+| Axel | Vehicle Dynamics Engineer | Sol Medium | Handling changes with repeatable steering and braking inputs |
+| Rune | Rendering Engineer | Sol Medium | Sprite batching, streaming and measured texture residency |
+| Eira | World Designer | Astra Low | Route rhythm, landmarks and layout briefs for approved regions |
+| Nils | Traffic Engineer | Sol Medium | Lane following and junction cases |
+| Mika | Asset Pipeline Engineer | Sol Low | Format adapters and validation using existing tools |
+| Freya | Sound Designer | Sol Medium | Original engine and surface sounds with bounded active voices |
+| Vera | Performance Engineer | Sol Medium | Reproducible route and before/after frame-time evidence |
+| Olli | Test Engineer | Luna Extra High | Boundary fixtures from explicit rules, independent of the implementation |
+| Ida | Documentation Specialist | Luna Low | Manifest entries and concise decision updates from supplied facts |
+| Bo | Release Engineer | Sol Low | Routine packaging checks. Use Sol Medium to establish Pages deployment |
 
 ## Run one assignment
 
@@ -52,7 +52,9 @@ Erik approves the look and feel. Atlas owns integration. One person or agent can
 
 ### Compact handoff example
 
-> Olli, read only the chunk coordinate contract. Own the boundary fixture file exclusively. Cover zero, negative positions and exact shared edges. Every point belongs to one chunk. Run the fixture check. Return the path, result and any ambiguous rule in five lines or fewer. No Git writes or delegation.
+> **Olli | Test Engineer**
+>
+> Read only the chunk coordinate contract. Own the boundary fixture file exclusively. Cover zero, negative positions and exact shared edges. Every point belongs to one chunk. Run the fixture check. Return the path, result and any ambiguous rule in five lines or fewer. No Git writes or delegation.
 
 For the first kilometre, keep camera and driving feel together until Erik approves a playable sample. Once the coordinate contract is stable, Rune can implement streaming while Olli independently derives edge cases. If validation is a simple formula, run it directly. For a reported hitch, start with Vera's trace before asking anyone to redesign the renderer.
 

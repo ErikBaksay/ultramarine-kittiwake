@@ -6,7 +6,7 @@
 
 | Choice | Options | Proposed starting point |
 | --- | --- | --- |
-| [Art](design.md#art-proposals) | A Baltic Blue Hour, B Birch & Ember, C Arctic Silver, D hybrid | D for detailed scenery across varied landscapes |
+| [Game direction](design.md#designer-proposals) | Silver Crossing, Tramline, Night Shift | Compare the three concepts before choosing a camera. [Earlier mood studies](design.md#art-proposals) remain available. |
 | [Camera](design.md#camera-options) | A vertical, B slightly angled, C rotating | B if sprite cost and occlusion are manageable |
 | Handling | A arcade, B simcade, C simulation | B with optional stability assistance for relaxed driving |
 
