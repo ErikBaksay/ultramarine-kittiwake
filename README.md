@@ -6,13 +6,13 @@ A top-down winter driving game for the browser. Take a long coastal road, turn i
 
 Open [index.html](index.html) directly in a modern browser. No installation or server is required. Keep the assets folder and game.js beside the page.
 
-Use **WASD** or **arrow keys** to drive. Down brakes and then reverses. Hold **Space** for the handbrake, press **M** to toggle Grip and Drift, and **R** to restart. Touch controls appear on small screens and touch devices.
+Use **WASD** or **arrow keys** to drive. Down brakes and then reverses. Start in **Drift**. Accelerate to about 30 km/h and steer into a bend. Ease off the steering to straighten up. Hold **Space** for a bigger slide. Press **M** for Grip, where sliding is available on demand with **Space**. Press **R** to restart. Touch controls appear on small screens and touch devices.
 
 The first handling prototype uses plain JavaScript and Canvas 2D with a fixed 60 Hz simulation. Try both modes on the same bend. The road is bounded by snowbanks. Traffic, open lake driving, audio and deployment are future work.
 
 ### Artwork
 
-The lake background was generated for this project from the three selected winter references. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
+The lake background combines four overlapping detail tiles generated from the original lake artwork, baked into one 2234 × 2234 texture. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
 
 | Document | What to find there |
 | --- | --- |

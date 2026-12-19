@@ -1,6 +1,7 @@
 "use strict";
 
-// Centreline in lake.webp pixels. About six pixels per metre.
+// Keep road and physics coordinates independent of texture resolution.
+const worldSize = 1254; // Six world units per metre.
 const road = [
   [139,460],[140,410],[150,356],[172,310],[208,268],[250,232],[303,200],
   [360,181],[423,172],[479,175],[531,187],[581,210],[630,244],[681,269],
@@ -24,7 +25,7 @@ const keys = new Set();
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const dt = 1 / 60;
 const car = {};
-let drift = false, dirty = true;
+let drift = true, dirty = true;
 const tracks = Array.from({length:900}, () => ({}));
 const powder = Array.from({length:100}, () => ({}));
 let trail = 0, flake = 0;
@@ -32,6 +33,8 @@ let trail = 0, flake = 0;
 function reset() {
   dirty = true;
   Object.assign(car, {x:146, y:455, vx:0, vy:0, angle:0, steer:0, shoulder:false});
+  document.querySelector("#slide").hidden = true;
+  car.sliding = car.assisted = false;
   trail = flake = 0;
   for (const p of powder) p.life = 0;
 }
@@ -39,6 +42,7 @@ reset();
 mode.onclick = () => {
   drift = !drift;
   mode.textContent = drift ? "Drift" : "Grip";
+  document.querySelector("#hint").textContent = drift ? "Steer at speed to drift" : "Hold Space + steer to drift";
 };
 document.querySelector("#reset").onclick = reset;
 
@@ -101,22 +105,36 @@ function step() {
     return;
   }
   dirty = true;
-  const brake = keys.has("Space");
+  const slide = keys.has("Space");
   car.steer += (turn-car.steer)*0.22;
   const s = Math.sin(car.angle), c = Math.cos(car.angle);
   let forward = car.vx*s - car.vy*c;
   let side = car.vx*c + car.vy*s;
   const acceleration = forward*pedal < 0 ? 13 : pedal > 0 ? 7 : 4;
   forward += pedal*acceleration*dt;
-  const drag = 0.13 + Math.abs(forward)*0.005 + (car.shoulder ? 1.4 : 0) + (brake ? 1 : 0);
+  const drag = 0.13 + Math.abs(forward)*0.005 + (car.shoulder ? 1.4 : 0);
   forward *= 1-drag*dt;
   if (!pedal) forward -= clamp(forward,-dt,dt);
   forward = Math.max(-7, forward);
-  side *= Math.exp(-dt*(brake ? 1 : drift ? 3.1 : 10));
-  if (Math.abs(side) < 0.001) side = 0;
-  car.vx = s*forward + c*side;
-  car.vy = -c*forward + s*side;
-  car.angle += dt*car.steer*clamp(forward/9,-1,1)*(brake ? 2.45 : drift ? 1.95 : 1.68);
+  // In a powered slide the tyres guide the travel direction while the
+  // chassis turns further into the bend. Ease the slip out on release.
+  const assist = (slide || (drift && pedal >= 0)) && forward > 3;
+  const slip = Math.atan2(-side, Math.max(forward, 0.1));
+  car.assisted = assist || (car.assisted && forward > 1 && Math.abs(slip) > 0.04);
+  if (car.assisted) {
+    const target = (assist ? car.steer : 0) * (slide ? 0.84 : 0.63) * clamp((forward-3)/4, 0, 1);
+    const travel = car.angle - slip + car.steer*dt*clamp(forward/8,0,1)*1.48;
+    const magnitude = Math.hypot(forward,side)*(1-dt*(slide ? 0.22 : 0.08));
+    car.angle = travel + slip + (target-slip)*dt*6;
+    car.vx = Math.sin(travel)*magnitude;
+    car.vy = -Math.cos(travel)*magnitude;
+  } else {
+    side *= Math.exp(-dt*10);
+    if (Math.abs(side) < 0.001) side = 0;
+    car.vx = s*forward + c*side;
+    car.vy = -c*forward + s*side;
+    car.angle += dt*car.steer*clamp(forward/9,-1,1)*1.68;
+  }
   car.x += car.vx*6*dt;
   car.y += car.vy*6*dt;
   snowbanks();
@@ -128,10 +146,15 @@ function step() {
       p.y += p.dy*dt;
     }
   }
+  const sliding = forward > 3 && Math.abs(slip) > 0.32;
+  if (car.sliding !== sliding) {
+    car.sliding = sliding;
+    document.querySelector("#slide").hidden = !sliding;
+  }
   if (Math.abs(forward) < 1) return;
   const x = car.x-s*8, y = car.y+c*8;
   const prev = tracks[(trail+tracks.length-1)%tracks.length];
-  const spray = brake || car.shoulder || Math.abs(side)>2;
+  const spray = sliding || car.shoulder || Math.abs(side)>2;
   if (!trail || (x-prev.x)**2 + (y-prev.y)**2 > 4) {
     const mark = tracks[trail++ % tracks.length];
     Object.assign(mark, {x,y,dx:c*4,dy:s*4,join:trail>1 && (x-prev.x)**2+(y-prev.y)**2<64});
@@ -155,11 +178,11 @@ resize();
 
 function render() {
   const {width:w, height:h} = canvas;
-  const zoom = Math.max(Math.min(w,h)/320, Math.max(w,h)/600);
-  const x = clamp(car.x+car.vx*2.7-w/(2*zoom),0,lake.width-w/zoom);
-  const y = clamp(car.y+car.vy*2.7-h/(2*zoom),0,lake.height-h/zoom);
+  const zoom = Math.max(Math.min(w,h)/420, Math.max(w,h)/765);
+  const x = clamp(car.x+car.vx*2.7-w/(2*zoom),0,worldSize-w/zoom);
+  const y = clamp(car.y+car.vy*2.7-h/(2*zoom),0,worldSize-h/zoom);
   ctx.setTransform(zoom,0,0,zoom,-x*zoom,-y*zoom);
-  ctx.drawImage(lake,0,0);
+  ctx.drawImage(lake,0,0,worldSize,worldSize);
   ctx.beginPath();
   for (let i = Math.max(1,trail-tracks.length+1); i<trail; i++) {
     const a = tracks[(i-1)%tracks.length], b = tracks[i%tracks.length];
