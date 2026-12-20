@@ -9,6 +9,7 @@ Open [index.html](index.html) directly in a modern browser. Keep the JavaScript 
 - Drive with **WASD** or the **arrow keys**. Down brakes and then reverses.
 - Use **Grip** for all driving. Above 25 km/h, hold **Space** while steering to slide. Release to recover. Touch controls include a Slide button.
 - Press **M** or tap **Map** to pause and see your position. Select a road to move there or go back to resume. **R** resets to the south shore.
+- Press **B** or tap **Bounds** to toggle red driving boundaries in both views.
 - Follow the coast east to the harbour, climb the northeastern switchbacks or cross the western suspension bridge.
 
 This finite region uses Canvas 2D with a fixed 60 Hz simulation. Invisible boundaries follow the visible roads and allow driving on nearby snow where the terrain permits. Traffic is visual and can pass through the player. Audio is future work.

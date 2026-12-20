@@ -1,6 +1,7 @@
 "use strict";
 
 function createRoads(paths) {
+  const drivingRadius = width => Math.max(0, width - 6);
   const segments = [];
   for (const path of paths) {
     const segmentCount = path.length === 1 ? 1 : path.length - 1;
@@ -51,7 +52,7 @@ function createRoads(paths) {
       car.shoulder = false;
       return;
     }
-    const limit = Math.max(0, road.width - 6);
+    const limit = drivingRadius(road.width);
     car.shoulder = road.distance > Math.max(0, limit - 7);
     if (road.distance <= limit) return;
 
@@ -65,5 +66,27 @@ function createRoads(paths) {
     car.vy -= ny * impact;
   }
 
-  return {constrain, nearest};
+  function boundaryPath() {
+    const outline = new Path2D();
+    for (const {x, y, dx, dy, width, widthChange} of segments) {
+      const start = drivingRadius(width);
+      const end = drivingRadius(width + widthChange);
+      if (!dx && !dy) {
+        outline.moveTo(x + start, y);
+        outline.arc(x, y, start, 0, 2 * Math.PI, true);
+      } else {
+        const side = Math.atan2(dy, dx) + Math.PI / 2;
+        const nx = Math.cos(side), ny = Math.sin(side);
+        outline.moveTo(x + nx * start, y + ny * start);
+        outline.lineTo(x + dx + nx * end, y + dy + ny * end);
+        outline.arc(x + dx, y + dy, end, side, side - Math.PI, true);
+        outline.lineTo(x - nx * start, y - ny * start);
+        outline.arc(x, y, start, side - Math.PI, side - 2 * Math.PI, true);
+      }
+      outline.closePath();
+    }
+    return outline;
+  }
+
+  return {constrain, nearest, boundaryPath};
 }

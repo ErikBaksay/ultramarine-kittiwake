@@ -6,6 +6,7 @@ const canvas = document.querySelector("canvas");
 const ctx = canvas.getContext("2d", {alpha:false});
 const speed = document.querySelector("#speed");
 const map = document.querySelector("#map");
+const boundsButton = document.querySelector("#bounds");
 const slideLabel = document.querySelector("#slide");
 const district = document.querySelector("small");
 const overview = new Image(), coupe = new Image();
@@ -17,6 +18,7 @@ const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 const dt = 1 / 60;
 const car = {};
 let dirty = true, exploringMap = false;
+let showBounds = false, boundaryPath, boundaryLayer;
 const tracks = Array.from({length:900}, () => ({}));
 const powder = Array.from({length:100}, () => ({}));
 let trail = 0, flake = 0;
@@ -39,6 +41,11 @@ function toggleMap() {
   dirty = true;
 }
 map.onclick = toggleMap;
+boundsButton.onclick = () => {
+  showBounds = !showBounds;
+  boundsButton.setAttribute("aria-pressed", String(showBounds));
+  dirty = true;
+};
 document.querySelector("#reset").onclick = () => {
   if (exploringMap) toggleMap();
   reset();
@@ -67,6 +74,7 @@ addEventListener("keydown", e => {
   if (e.code === "Space" || e.code.startsWith("Arrow")) e.preventDefault();
   if (e.repeat) return;
   if (e.code === "KeyR") document.querySelector("#reset").click();
+  if (e.code === "KeyB") boundsButton.click();
   if (e.code === "KeyM" || (exploringMap && e.code === "Escape")) toggleMap();
   keys.add(e.code);
 });
@@ -221,6 +229,29 @@ function locationName(x,y) {
   return x<305 ? "West Harbour" : "North Shore";
 }
 
+function drawBoundaries(zoom, offsetX, offsetY) {
+  boundaryPath ??= network.boundaryPath();
+  boundaryLayer ??= document.createElement("canvas");
+  if (boundaryLayer.width !== canvas.width) boundaryLayer.width = canvas.width;
+  if (boundaryLayer.height !== canvas.height) boundaryLayer.height = canvas.height;
+  const layer = boundaryLayer.getContext("2d");
+  layer.resetTransform();
+  layer.clearRect(0,0,canvas.width,canvas.height);
+  layer.setTransform(zoom,0,0,zoom,offsetX,offsetY);
+  layer.globalCompositeOperation = "source-over";
+  layer.strokeStyle = "#ff303e";
+  layer.lineJoin = "round";
+  layer.lineWidth = 4 / zoom;
+  layer.stroke(boundaryPath);
+  // Erase the union of the corridors so the outline stays outside junctions.
+  layer.globalCompositeOperation = "destination-out";
+  layer.fill(boundaryPath);
+  ctx.save();
+  ctx.resetTransform();
+  ctx.drawImage(boundaryLayer,0,0);
+  ctx.restore();
+}
+
 function render() {
   const {width:w, height:h} = canvas;
   const place = exploringMap ? "Select a road to travel" : locationName(car.x/scale, car.y/scale);
@@ -231,6 +262,7 @@ function render() {
     ctx.fillStyle = "#162032";
     ctx.fillRect(0,0,w,h);
     ctx.drawImage(overview,bounds.x,bounds.y,bounds.width,bounds.height);
+    if (showBounds) drawBoundaries(bounds.zoom,bounds.x,bounds.y);
     ctx.beginPath();
     ctx.arc(bounds.x+car.x*bounds.zoom,bounds.y+car.y*bounds.zoom,8,0,Math.PI*2);
     ctx.fillStyle = "#fa5314";
@@ -245,6 +277,7 @@ function render() {
   const y = clamp(car.y+car.vy*2.7-h/(2*zoom),0,worldHeight-h/zoom);
   ctx.setTransform(zoom,0,0,zoom,-x*zoom,-y*zoom);
   terrain(x,y,w/zoom,h/zoom);
+  if (showBounds) drawBoundaries(zoom,-x*zoom,-y*zoom);
   ctx.beginPath();
   for (let i = Math.max(1,trail-tracks.length+1); i<trail; i++) {
     const a = tracks[(i-1)%tracks.length], b = tracks[i%tracks.length];
