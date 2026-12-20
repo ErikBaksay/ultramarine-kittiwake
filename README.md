@@ -11,7 +11,7 @@ Open [index.html](index.html) directly in a modern browser. Keep the JavaScript 
 - Press **M** or tap **Map** to pause and see your position. Select a road to move there or go back to resume. **R** resets to the south shore.
 - Follow the coast east to the harbour, climb the northeastern switchbacks or cross the western suspension bridge.
 
-This finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowbanks bound the roads. Traffic is visual and can pass through the player. Audio is future work.
+This finite region uses Canvas 2D with a fixed 60 Hz simulation. Invisible boundaries follow the visible roads and allow driving on nearby snow where the terrain permits. Traffic is visual and can pass through the player. Audio is future work.
 
 ### Artwork
 
