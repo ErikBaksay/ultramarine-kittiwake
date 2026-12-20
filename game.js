@@ -23,7 +23,7 @@ const tracks = Array.from({length:900}, () => ({}));
 const powder = Array.from({length:100}, () => ({}));
 let trail = 0, flake = 0;
 
-function reset(x=733*scale, y=617*scale, angle=Math.PI/2) {
+function reset(x=733*scale, y=620.3*scale, angle=Math.PI/2) {
   keys.clear();
   dirty = true;
   Object.assign(car, {x, y, vx:0, vy:0, angle, steer:0, shoulder:false});
