@@ -1,4 +1,4 @@
-name: Deploy River Valley to GitHub Pages
+name: Deploy Nordvik to GitHub Pages
 
 on:
   push:

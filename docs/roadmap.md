@@ -1,5 +1,7 @@
 # Roadmap and decisions
 
+**2026-12-20 · Nordvik.** Keep the [approved fjord overview](references/nordvik.png) as the layout reference. Stream 64 × 40 gameplay tiles, half the width and height of the 32 × 20 proposal, at unchanged camera zoom and car scale. The 192-pixel tile interior spans about 191 canvas pixels at 1600 × 900. A short connector closes the circuit above the bridge.
+
 **2026-12-19 · First connected region.** River Valley replaces the test loop. Grip is the sole handling model, with a slide assist on Space. The new region brings forward parts of stages 3–5. Validate junctions, drift recovery and tile performance before further expansion.
 
 **2026-12-19 · Art direction.** Combine Silver Crossing's lake texture and readable car silhouette with Birch & Ember's warm afternoon light and Arctic Silver's detailed snowy roads. Use the approved orange coupe as the overhead vehicle reference. The first prototype uses a fixed north-up camera, one rotating sprite and an illustrated lakeside road.

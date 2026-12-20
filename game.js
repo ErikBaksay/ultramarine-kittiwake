@@ -21,7 +21,7 @@ const tracks = Array.from({length:900}, () => ({}));
 const powder = Array.from({length:100}, () => ({}));
 let trail = 0, flake = 0;
 
-function reset(x=600*scale, y=500*scale, angle=Math.PI/2) {
+function reset(x=733*scale, y=617*scale, angle=Math.PI/2) {
   keys.clear();
   dirty = true;
   Object.assign(car, {x, y, vx:0, vy:0, angle, steer:0, shoulder:false});
@@ -44,17 +44,20 @@ document.querySelector("#reset").onclick = () => {
   reset();
 };
 
-function mapSize() {
-  return Math.min(canvas.width,canvas.height);
+function mapBounds() {
+  const zoom = Math.min(canvas.width/worldWidth,canvas.height/worldHeight);
+  const width = worldWidth*zoom, height = worldHeight*zoom;
+  return {x:(canvas.width-width)/2, y:(canvas.height-height)/2, width, height, zoom};
 }
 
 canvas.onclick = e => {
   if (!exploringMap) return;
-  const size = mapSize();
-  const x = (e.offsetX/canvas.clientWidth - 0.5)*canvas.width/size + 0.5;
-  const y = (e.offsetY/canvas.clientHeight - 0.5)*canvas.height/size + 0.5;
-  const point = network.nearest(x*worldSize,y*worldSize);
-  if (point.distance > worldSize*0.04) return;
+  const bounds = mapBounds();
+  const x = (e.offsetX*canvas.width/canvas.clientWidth-bounds.x)/bounds.zoom;
+  const y = (e.offsetY*canvas.height/canvas.clientHeight-bounds.y)/bounds.zoom;
+  if (x<0 || x>worldWidth || y<0 || y>worldHeight) return;
+  const point = network.nearest(x,y);
+  if (point.distance > Math.min(worldWidth,worldHeight)*0.04) return;
   toggleMap();
   reset(point.x,point.y,point.angle);
 };
@@ -131,38 +134,91 @@ function resize() {
 addEventListener("resize", resize);
 resize();
 
-// Use the overview while approaching tiles decode. One extra pixel on each
-// side of a tile prevents filtering seams at fractional camera positions.
-const tiles = new Map();
+// Keep a one-tile prefetch ring and cap the working set at roughly 14.1 MiB of RGBA tiles.
+const terrainColumns = 64, terrainRows = 40;
+const terrainTiles = new Map();
+const unavailableTerrainTiles = new Uint8Array(terrainColumns * terrainRows);
+
+let visibleTiles = [], terrainWindow = -1;
+
 function terrain(x,y,w,h) {
-  const size = worldSize/3;
-  const bleed = size/1152;
-  for (let i=0; i<9; i++) {
-    const left = (i%3)*size, top = Math.floor(i/3)*size;
-    if (left>x+w+180 || top>y+h+180 || left+size<x-180 || top+size<y-180) {
-      tiles.delete(i);
-      continue;
+  const tileWidth = worldWidth/terrainColumns, tileHeight = worldHeight/terrainRows;
+  const firstCol = Math.max(0, Math.floor(x/tileWidth));
+  const lastCol = Math.min(terrainColumns-1, Math.ceil((x+w)/tileWidth)-1);
+  const firstRow = Math.max(0, Math.floor(y/tileHeight));
+  const lastRow = Math.min(terrainRows-1, Math.ceil((y+h)/tileHeight)-1);
+  // Rebuild the queue only on tile crossings or decode completion.
+  const windowId = ((firstRow*64+firstCol)*40+lastRow)*64+lastCol;
+  if (windowId !== terrainWindow) {
+    terrainWindow = windowId;
+    visibleTiles = [];
+    requestTerrain(firstCol,lastCol,firstRow,lastRow);
+  }
+  ctx.drawImage(overview,0,0,worldWidth,worldHeight);
+  const bleedX = 2*tileWidth/192, bleedY = 2*tileHeight/192;
+  for (const {image,row,col} of visibleTiles) {
+    ctx.drawImage(image,col*tileWidth-bleedX,row*tileHeight-bleedY,
+      tileWidth+2*bleedX,tileHeight+2*bleedY);
+  }
+}
+
+function requestTerrain(firstCol,lastCol,firstRow,lastRow) {
+  const centerCol = (firstCol+lastCol)/2, centerRow = (firstRow+lastRow)/2;
+  const nearby = [];
+  for (let row = Math.max(0,firstRow-1); row <= Math.min(terrainRows-1,lastRow+1); row++) {
+    for (let col = Math.max(0,firstCol-1); col <= Math.min(terrainColumns-1,lastCol+1); col++) {
+      const id = row*terrainColumns+col;
+      if (unavailableTerrainTiles[id]) continue;
+      const visible = row >= firstRow && row <= lastRow && col >= firstCol && col <= lastCol;
+      const distance = (row-centerRow)**2 + (col-centerCol)**2;
+      nearby.push({id,row,col,visible,distance});
     }
-    let tile = tiles.get(i);
-    if (!tile) {
-      tile = new Image();
-      tile.src = 'assets/coast/' + i + '.webp';
-      tiles.set(i,tile);
-    }
-    if (tile.complete && tile.naturalWidth) {
-      ctx.drawImage(tile,left-bleed,top-bleed,size+2*bleed,size+2*bleed);
+  }
+  nearby.sort((a,b) => b.visible-a.visible || a.distance-b.distance);
+  if (nearby.length > 96) nearby.length = 96;
+
+  const wanted = new Set(nearby.map(({id}) => id));
+  let loading = 0;
+  for (const [id,tile] of terrainTiles) {
+    if (wanted.has(id)) {
+      if (!tile.ready) loading++;
     } else {
-      ctx.drawImage(overview,left/scale,top/scale,418,418,left,top,size,size);
+      terrainTiles.delete(id);
+      if (!tile.ready) tile.image.removeAttribute("src");
     }
+  }
+
+  for (const {id,row,col,visible} of nearby) {
+    let tile = terrainTiles.get(id);
+    if (!tile && loading < 6) {
+      const image = new Image();
+      tile = {image, ready:false};
+      terrainTiles.set(id,tile);
+      loading++;
+      image.src = `assets/nordvik/${id}.webp`;
+      image.decode().then(() => {
+        tile.ready = true;
+        terrainWindow = -1;
+        dirty = true;
+      }, () => {
+        if (terrainTiles.get(id) !== tile) return;
+        unavailableTerrainTiles[id] = 1;
+        terrainTiles.delete(id);
+        terrainWindow = -1;
+        dirty = true;
+      });
+    }
+    if (visible && tile?.ready) visibleTiles.push({image:tile.image,row,col});
   }
 }
 
 function locationName(x,y) {
-  if (y<404) return x<600 ? "Pine Pass" : "Lake Runa";
-  if (y<680 && x<1060) return "River Valley";
-  if (x<540) return y>950 ? "Lighthouse Point" : "Old Town";
-  if (y>807) return x<754 ? "Ferry Landing" : "South Harbour";
-  return "East Cliffs";
+  if (x>1265 && y<375) return "Mountain Pass";
+  if (x>1190 && y>440) return "River Valley";
+  if (x>900 && y>360) return "Nordvik Harbour";
+  if (y>560) return "South Shore";
+  if (x<495 && y>380) return "Fjord Bridge";
+  return x<305 ? "West Harbour" : "North Shore";
 }
 
 function render() {
@@ -170,14 +226,13 @@ function render() {
   const place = exploringMap ? "Select a road to travel" : locationName(car.x/scale, car.y/scale);
   if (district.textContent !== place) district.textContent = place;
   if (exploringMap) {
-    const size = mapSize();
+    const bounds = mapBounds();
     ctx.resetTransform();
     ctx.fillStyle = "#162032";
     ctx.fillRect(0,0,w,h);
-    ctx.translate((w-size)/2,(h-size)/2);
-    ctx.drawImage(overview,0,0,size,size);
+    ctx.drawImage(overview,bounds.x,bounds.y,bounds.width,bounds.height);
     ctx.beginPath();
-    ctx.arc(car.x/worldSize*size,car.y/worldSize*size,8,0,Math.PI*2);
+    ctx.arc(bounds.x+car.x*bounds.zoom,bounds.y+car.y*bounds.zoom,8,0,Math.PI*2);
     ctx.fillStyle = "#fa5314";
     ctx.fill();
     ctx.strokeStyle = "white";
@@ -186,8 +241,8 @@ function render() {
     return;
   }
   const zoom = Math.max(Math.min(w,h)/420, Math.max(w,h)/765);
-  const x = clamp(car.x+car.vx*2.7-w/(2*zoom),0,worldSize-w/zoom);
-  const y = clamp(car.y+car.vy*2.7-h/(2*zoom),0,worldSize-h/zoom);
+  const x = clamp(car.x+car.vx*2.7-w/(2*zoom),0,worldWidth-w/zoom);
+  const y = clamp(car.y+car.vy*2.7-h/(2*zoom),0,worldHeight-h/zoom);
   ctx.setTransform(zoom,0,0,zoom,-x*zoom,-y*zoom);
   terrain(x,y,w/zoom,h/zoom);
   ctx.beginPath();

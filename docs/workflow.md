@@ -9,16 +9,11 @@ For a fresh general development session, start with **Sol Medium**. For a known 
 | Model ID | Effort | Choose when | Example and check |
 | --- | --- | --- | --- |
 | No model | — | A deterministic tool can do the work | Count texture bytes from dimensions and formats |
-| `gpt-6-luna` | `low` | Output is obvious and edits are mechanical | Add approved paint entries and validate the manifest |
 | `gpt-6-luna` | `xhigh` | Reasoning is substantial but rules and expected results are explicit | Derive chunk border cases from a written coordinate convention and compare with known fixtures |
 | `gpt-6.2-sol` | `low` | A close code example exists and the change is local | Add a second input binding using the existing pattern and test both bindings |
 | `gpt-6.2-sol` | `medium` | New behaviour, ordinary debugging or a few interacting modules | Implement a snow spray pool and verify its cap under sustained slip |
-| `gpt-6.1-terra` | `medium` | The key evidence is visual or requires browser interaction | Inspect a reported sprite seam at the affected zoom and reproduce it |
-| `gpt-6.3-astra` | `low` | A clear brief calls for judgement, coherence or polish | Turn the chosen coastal concept into reusable camera, scale and lighting rules |
-| `gpt-6.2-sol` | `xhigh` | A reproducible engineering fault needs several linked experiments | Isolate a streaming hitch across decode, upload and eviction with a replay |
-| `gpt-6.3-astra` | `medium` | A consequential decision spans systems or conflicting requirements | Resolve camera perspective versus sprite cost using gameplay evidence and memory estimates |
 
-These are starting choices for the available models. The rows are independent, with no assumed price order. Extra High is spelled `xhigh` in model settings. Reserve higher efforts for an identified unresolved question with a concrete verification plan. No automatic climb through every effort level.
+Use only the listed model and effort combinations. Keep visual review and design synthesis on Sol Medium. If a check fails, narrow the problem before retrying.
 
 The person starting a session selects the main model. This document does not change it. When a specific specialist model is requested and available, give it a self-contained assignment with the exact ID and effort. Otherwise expect inheritance. Check availability when versions change. Never claim a different model ran based on a role name alone.
 
@@ -29,17 +24,17 @@ Erik approves the look and feel. Atlas owns integration. One person or agent can
 | Name | Role | Usual starting choice | Deliverable |
 | --- | --- | --- | --- |
 | Atlas | Technical Director | Sol Medium | Scope, interfaces, integrated result, sole local commit |
-| Saga | Art Director | Astra Low | Comparable concepts and approved visual rules. Use the image tool for actual artwork |
-| Liv | Visual Designer | Terra Medium | Visual concepts, requested crops or browser evidence of scale, seams or occlusion |
+| Saga | Art Director | Sol Medium | Comparable concepts and approved visual rules. Use the image tool for actual artwork |
+| Liv | Visual Designer | Sol Medium | Visual concepts, requested crops or browser evidence of scale, seams or occlusion |
 | Axel | Vehicle Dynamics Engineer | Sol Medium | Handling changes with repeatable steering and braking inputs |
 | Rune | Rendering Engineer | Sol Medium | Sprite batching, streaming and measured texture residency |
-| Eira | World Designer | Astra Low | Route rhythm, landmarks and layout briefs for approved regions |
+| Eira | World Designer | Sol Medium | Route rhythm, landmarks and layout briefs for approved regions |
 | Nils | Traffic Engineer | Sol Medium | Lane following and junction cases |
 | Mika | Asset Pipeline Engineer | Sol Low | Format adapters and validation using existing tools |
 | Freya | Sound Designer | Sol Medium | Original engine and surface sounds with bounded active voices |
 | Vera | Performance Engineer | Sol Medium | Reproducible route and before/after frame-time evidence |
 | Olli | Test Engineer | Luna Extra High | Boundary fixtures from explicit rules, independent of the implementation |
-| Ida | Documentation Specialist | Luna Low | Manifest entries and concise decision updates from supplied facts |
+| Ida | Documentation Specialist | Sol Low | Manifest entries and concise decision updates from supplied facts |
 | Bo | Release Engineer | Sol Low | Routine packaging checks. Use Sol Medium to establish Pages deployment |
 
 ## Run one assignment

@@ -1,21 +1,21 @@
 # Ultramarine Kittiwake
 
-A top-down winter driving game for the browser. Take a long coastal road, turn inland through the spruce forest, or spend an evening learning to drift around a frozen lake. Driving is the point. Racing and progression are optional ideas.
+A top-down winter driving game for the browser. Take a long coastal road, turn inland through the spruce forest, or spend an evening learning to drift along the fjord. Driving is the point. Racing and progression are optional ideas.
 
-## River Valley
+## Nordvik
 
 Open [index.html](index.html) directly in a modern browser. Keep the JavaScript files and assets folder beside the page. No installation or server is required.
 
 - Drive with **WASD** or the **arrow keys**. Down brakes and then reverses.
 - Use **Grip** for all driving. Above 25 km/h, hold **Space** while steering to slide. Release to recover. Touch controls include a Slide button.
-- Press **M** or tap **Map** to pause and see your position. Select a road to move there or go back to resume. **R** resets to the bridge approach.
-- Head east for the lake and cliff roads, west for the mountain pass and old town. The south harbour has a wide practice yard.
+- Press **M** or tap **Map** to pause and see your position. Select a road to move there or go back to resume. **R** resets to the south shore.
+- Follow the coast east to the harbour, climb the northeastern switchbacks or cross the western suspension bridge.
 
 This finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowbanks bound the roads. Traffic is visual and can pass through the player. Audio is future work.
 
 ### Artwork
 
-The Nordic coast was generated for this project using the approved winter artwork as a style reference. Nine overlapping detail passes were aligned and blended offline. Nearby WebP tiles load over a lower-resolution overview. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
+The Nordic coast was generated for this project using the approved winter artwork as a style reference. Overlapping detail passes were aligned and blended offline into 64 × 40 tiles. Each contains 192 × 192 pixels and a two-pixel border on every side. Nearby WebP tiles load over a lower-resolution overview. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
 
 | Document | What to find there |
 | --- | --- |
@@ -34,4 +34,4 @@ The Nordic coast was generated for this project using the approved winter artwor
 
 ## GitHub Pages
 
-Select **GitHub Actions** as the source in [Pages settings](https://github.com/ErikBaksay/ultramarine-kittiwake/settings/pages). Updates to `main` trigger the [deployment workflow](https://github.com/ErikBaksay/ultramarine-kittiwake/actions/workflows/pages.yml). After the first successful run, [play River Valley](https://erikbaksay.github.io/ultramarine-kittiwake/).
+Select **GitHub Actions** as the source in [Pages settings](https://github.com/ErikBaksay/ultramarine-kittiwake/settings/pages). Updates to `main` trigger the [deployment workflow](https://github.com/ErikBaksay/ultramarine-kittiwake/actions/workflows/pages.yml). After the first successful run, [play Nordvik](https://erikbaksay.github.io/ultramarine-kittiwake/).
