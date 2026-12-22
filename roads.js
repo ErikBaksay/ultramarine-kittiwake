@@ -1,87 +1,149 @@
 "use strict";
 
-function createRoads(paths) {
-  const drivingRadius = width => Math.max(0, width - 6);
+function createRoads(paths, worldWidth = Infinity, worldHeight = Infinity) {
+  const carRadius = 17;
+  const minX = Number.isFinite(worldWidth) ? Math.min(carRadius, worldWidth / 2) : -Infinity;
+  const minY = Number.isFinite(worldHeight) ? Math.min(carRadius, worldHeight / 2) : -Infinity;
+  const maxX = worldWidth - minX;
+  const maxY = worldHeight - minY;
+  function smoothstep(value) {
+    const t = Math.max(0, Math.min(1, value));
+    return t * t * (3 - 2 * t);
+  }
+
+  function drivingRadius(width, bare) {
+    return Math.max(0, width - 3 - 3 * bare);
+  }
+
+  function vergeWidth(radius) {
+    return Math.max(1, Math.min(9, radius * 0.5));
+  }
+
   const segments = [];
   for (const path of paths) {
     const segmentCount = path.length === 1 ? 1 : path.length - 1;
     for (let i = 0; i < segmentCount; i++) {
-      const [x, y, width] = path[i];
-      const [endX, endY, endWidth] = path[i + 1] ?? path[i];
+      const [x, y, width, bare = 0] = path[i];
+      const [endX, endY, endWidth, endBare = 0] = path[i + 1] ?? path[i];
       const dx = endX - x;
       const dy = endY - y;
-      const lengthSquared = dx * dx + dy * dy;
+      const length = Math.hypot(dx, dy);
+      const start = drivingRadius(width, bare);
+      const end = drivingRadius(endWidth, endBare);
+      const radiusChange = end - start;
+      const slope = length ? radiusChange / length : Math.sign(radiusChange);
       segments.push({
-        x, y, dx, dy,
-        inverseLengthSquared: lengthSquared ? 1 / lengthSquared : 0,
-        width: lengthSquared ? width : Math.max(width, endWidth),
-        widthChange: lengthSquared ? endWidth - width : 0
+        x, y, dx, dy, length,
+        ux: length ? dx / length : 0,
+        uy: length ? dy / length : 0,
+        start, end, slope, radiusChange,
+        taper: Math.abs(slope) < 1 ? slope / Math.sqrt(1 - slope * slope) : 0,
+        width, widthChange: endWidth - width,
+        bare, bareChange: endBare - bare
       });
     }
   }
 
   function nearest(x, y) {
-    let bestX, bestY, bestDistance, bestWidth, bestSegment;
+    let best;
     let bestMargin = Infinity;
     for (const segment of segments) {
-      const {x: startX, y: startY, dx, dy, inverseLengthSquared, width, widthChange} = segment;
-      const t = Math.max(0, Math.min(1, ((x - startX) * dx + (y - startY) * dy) * inverseLengthSquared));
+      const {x: startX, y: startY, dx, dy, length, ux, uy, width, widthChange} = segment;
+      const along = (x - startX) * ux + (y - startY) * uy;
+      const t = length ? Math.max(0, Math.min(1, along / length)) : Number(widthChange > 0);
       const roadX = startX + dx * t;
       const roadY = startY + dy * t;
-      const offsetX = x - roadX;
-      const offsetY = y - roadY;
-      const distance = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+      const distance = Math.sqrt((x - roadX) ** 2 + (y - roadY) ** 2);
       const roadWidth = width + widthChange * t;
-      // Use the road with the most room at an overlap.
       const margin = distance - roadWidth;
       if (margin < bestMargin) {
         bestMargin = margin;
-        bestX = roadX;
-        bestY = roadY;
-        bestDistance = distance;
-        bestWidth = roadWidth;
-        bestSegment = segment;
+        best = {x: roadX, y: roadY, distance, width: roadWidth, angle: length ? Math.atan2(dx, -dy) : 0};
       }
     }
-    return bestMargin === Infinity ? null : {x: bestX, y: bestY, distance: bestDistance, width: bestWidth, angle: Math.atan2(bestSegment.dx, -bestSegment.dy)};
+    return best ?? null;
   }
 
-  function constrain(car) {
-    const road = nearest(car.x, car.y);
-    if (!road) {
-      car.shoulder = false;
-      return;
-    }
-    const limit = drivingRadius(road.width);
-    car.shoulder = road.distance > Math.max(0, limit - 7);
-    if (road.distance <= limit) return;
+  function constrain(car, dt = 1 / 60) {
+    const x = Math.max(minX, Math.min(maxX, car.x));
+    const y = Math.max(minY, Math.min(maxY, car.y));
+    if ((car.x - x) * car.vx > 0) car.vx = 0;
+    if ((car.y - y) * car.vy > 0) car.vy = 0;
+    car.x = x;
+    car.y = y;
 
-    const nx = (car.x - road.x) / road.distance;
-    const ny = (car.y - road.y) / road.distance;
-    car.x -= nx * (road.distance - limit);
-    car.y -= ny * (road.distance - limit);
-    // Keep velocity along the bank and absorb outward motion.
-    const impact = Math.max(0, car.vx * nx + car.vy * ny);
-    car.vx -= nx * impact;
-    car.vy -= ny * impact;
+    let bestMargin = Infinity;
+    let bestRadius = 0, bestBare = 0, normalX = 0, normalY = 0;
+    let snow = segments.length ? 1 : 0;
+    for (const segment of segments) {
+      const {x, y, dx, dy, length, ux, uy, start, slope, radiusChange, taper, bare, bareChange} = segment;
+      const rx = car.x - x;
+      const ry = car.y - y;
+      let t = Number(radiusChange > 0);
+      if (length && Math.abs(slope) < 1) {
+        const along = rx * ux + ry * uy;
+        const across = Math.abs(rx * uy - ry * ux);
+        // The closest spot on a widening corridor lies towards its wider end.
+        t = Math.max(0, Math.min(1, (along + across * taper) / length));
+      }
+      const offsetX = rx - dx * t;
+      const offsetY = ry - dy * t;
+      const distance = Math.sqrt(offsetX * offsetX + offsetY * offsetY);
+      const radius = start + radiusChange * t;
+      const margin = distance - radius;
+      const bareFraction = bare + bareChange * t;
+      if (margin < bestMargin) {
+        bestMargin = margin;
+        bestRadius = radius;
+        bestBare = bareFraction;
+        normalX = distance ? offsetX / distance : 0;
+        normalY = distance ? offsetY / distance : 0;
+      }
+      if (snow > 0 && margin < 8) {
+        const bareBlend = bareFraction * smoothstep(1 - margin / 8);
+        snow = Math.min(snow, smoothstep(1 + margin / vergeWidth(radius)) * (1 - bareBlend));
+      }
+    }
+
+    car.snow = bestMargin > 0 ? Math.min(snow, 1 - bestBare) : snow;
+    car.shoulder = car.snow > 0.1;
+    car.bank = segments.length
+      ? smoothstep(1 + bestMargin / vergeWidth(bestRadius))
+      : 0;
+    if (!car.bank) return;
+
+    if (bestMargin > 0) {
+      car.x -= normalX * bestMargin;
+      car.y -= normalY * bestMargin;
+    }
+    const outwardSpeed = car.vx * normalX + car.vy * normalY;
+    if (outwardSpeed > 0) {
+      const absorbed = bestMargin > 0 ? 1 : 1 - Math.exp(-12 * dt * car.bank);
+      car.vx -= normalX * outwardSpeed * absorbed;
+      car.vy -= normalY * outwardSpeed * absorbed;
+    }
   }
 
   function boundaryPath() {
     const outline = new Path2D();
-    for (const {x, y, dx, dy, width, widthChange} of segments) {
-      const start = drivingRadius(width);
-      const end = drivingRadius(width + widthChange);
-      if (!dx && !dy) {
-        outline.moveTo(x + start, y);
-        outline.arc(x, y, start, 0, 2 * Math.PI, true);
+    for (const {x, y, dx, dy, length, start, end, slope} of segments) {
+      if (!length || Math.abs(slope) >= 1) {
+        const useEnd = end > start;
+        const cx = useEnd ? x + dx : x;
+        const cy = useEnd ? y + dy : y;
+        const radius = Math.max(start, end);
+        outline.moveTo(cx + radius, cy);
+        outline.arc(cx, cy, radius, 0, 2 * Math.PI, true);
       } else {
-        const side = Math.atan2(dy, dx) + Math.PI / 2;
-        const nx = Math.cos(side), ny = Math.sin(side);
-        outline.moveTo(x + nx * start, y + ny * start);
-        outline.lineTo(x + dx + nx * end, y + dy + ny * end);
-        outline.arc(x + dx, y + dy, end, side, side - Math.PI, true);
-        outline.lineTo(x - nx * start, y - ny * start);
-        outline.arc(x, y, start, side - Math.PI, side - 2 * Math.PI, true);
+        const angle = Math.atan2(dy, dx);
+        const side = Math.acos(-slope);
+        const left = angle + side;
+        const right = angle - side;
+        outline.moveTo(x + Math.cos(left) * start, y + Math.sin(left) * start);
+        outline.lineTo(x + dx + Math.cos(left) * end, y + dy + Math.sin(left) * end);
+        outline.arc(x + dx, y + dy, end, left, right, true);
+        outline.lineTo(x + Math.cos(right) * start, y + Math.sin(right) * start);
+        outline.arc(x, y, start, right, left - 2 * Math.PI, true);
       }
       outline.closePath();
     }

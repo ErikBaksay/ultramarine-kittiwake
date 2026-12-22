@@ -2,60 +2,180 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>Ultramarine Kittiwake — Nordvik</title>
   <link rel="icon" href="data:,">
   <style>
     * { box-sizing:border-box }
-    body { margin:0; background:#243040; color:white; font:600 14px system-ui,sans-serif; touch-action:none; user-select:none }
-    canvas { display:block; width:100vw; height:100dvh }
-    header, footer { position:absolute; inset:0 0 auto; display:flex; align-items:center; justify-content:space-between;
-      padding:clamp(14px,3vw,38px); background:linear-gradient(#131e3699,transparent); text-shadow:0 1px 5px #14213799 }
-    h1 { margin:0; font-size:clamp(13px,1.4vw,20px); letter-spacing:-.03em }
-    small { display:block; font-size:10px; text-transform:uppercase; letter-spacing:.19em; color:#ffe3b6 }
-    nav, .pair { display:flex; gap:8px }
-    button { font:inherit; color:inherit; background:#152133c9; border:1px solid #ffffff50; border-radius:24px;
-      padding:10px 16px; touch-action:none; cursor:pointer }
-    button:active, button.down { background:#b64217 }
-    #bounds[aria-pressed="true"] { background:#a82432; border-color:#ff9da5 }
-    footer { inset:auto 0 0; align-items:baseline; background:linear-gradient(transparent,#101c30b0) }
-    #slide { background:#a63810; color:white; padding:4px 10px; border-radius:6px; margin-right:8px }
-    output { font-size:clamp(34px,4vw,64px); font-weight:700; font-style:italic; font-variant-numeric:tabular-nums }
-    #touch, .mapping #touch, .mapping footer { display:none }
+    [hidden] { display:none !important }
+    :root {
+      color-scheme:dark;
+      --edge:clamp(12px,2.4vw,36px);
+      --top:max(var(--edge),env(safe-area-inset-top));
+      --right:max(var(--edge),env(safe-area-inset-right));
+      --bottom:max(var(--edge),env(safe-area-inset-bottom));
+      --left:max(var(--edge),env(safe-area-inset-left));
+      --panel:#101d2bee;
+      --line:#adbdcc56;
+      --muted:#cbd6e1;
+      --ember:#ffbb83;
+    }
+    body { margin:0; overflow:hidden; background:#243040; color:#f8fbff; font:600 14px system-ui,sans-serif; user-select:none; -webkit-user-select:none }
+    canvas { display:block; width:100vw; height:100dvh; touch-action:none }
+    header, footer, #touch { position:absolute; inset-inline:0; pointer-events:none }
+    header {
+      top:0; display:flex; align-items:start; justify-content:space-between; gap:8px;
+      padding:var(--top) var(--right) 32px var(--left);
+      background:linear-gradient(#0e192bd1,transparent);
+    }
+    h1 { margin:0; font-size:clamp(20px,2.4vw,34px); letter-spacing:-.045em; line-height:1 }
+    small { display:block; margin-top:6px; color:#ffe4bf; font-size:12px; font-weight:650; line-height:1.2 }
+    nav { display:flex; gap:5px; pointer-events:auto }
+    button {
+      border:1px solid var(--line); border-radius:11px; background:var(--panel); color:inherit;
+      font:inherit; padding:0 12px; min-height:44px; cursor:pointer; touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent;
+    }
+    button:focus-visible { outline:2px solid var(--ember); outline-offset:3px }
+    button:active, button.down { border-color:var(--ember); background:#62371f }
+    #bounds[aria-pressed="true"], #sound[aria-pressed="true"] { border-color:var(--ember); color:var(--ember) }
+    #sound { display:grid; place-items:center; min-width:44px; padding:0; position:relative }
+    #sound::before {
+      content:""; width:17px; height:18px; background:currentColor;
+      clip-path:polygon(0 34%,34% 34%,71% 8%,71% 92%,34% 66%,0 66%);
+    }
+    #sound::after { content:""; position:absolute; width:19px; height:2px; background:currentColor; transform:rotate(-50%); box-shadow:0 0 0 2px var(--panel) }
+    #sound[aria-pressed="true"]::after {
+      width:12px; height:13px; border-right:2px solid currentColor; border-radius:50%; transform:translateX(4px);
+      box-shadow:none; background:none;
+    }
+    footer {
+      bottom:0; display:flex; align-items:end; justify-content:space-between; gap:10px;
+      padding:20px var(--right) var(--bottom) var(--left);
+      background:linear-gradient(transparent,#0e192bc9);
+    }
+    #keys { margin-bottom:3px; color:#f4f6fb; font-size:12px }
+    #readout {
+      display:grid; grid-template-columns:auto auto; align-items:baseline; gap:2px 6px; position:relative;
+      padding:9px 13px 10px; white-space:nowrap; border:1px solid var(--line); border-radius:13px; background:var(--panel);
+    }
+    #speed { font-size:clamp(30px,4vw,53px); font-weight:720; letter-spacing:-.06em; line-height:.9; font-variant-numeric:tabular-nums }
+    #units { color:var(--muted); font-size:11px }
+    #slide {
+      position:absolute; right:0; bottom:calc(100% + 6px); background:#603417; color:#ffe4bf;
+      padding:4px 8px; border:1px solid #ffc99685; border-radius:6px; font-size:11px;
+    }
+    #sprint {
+      display:none; position:absolute; bottom:var(--bottom); left:var(--left);
+      color:#ffe4bf; border-color:#ffc99685;
+    }
+    #sprint-status {
+      position:absolute; top:var(--top); left:50%; transform:translateX(-50%); display:grid; gap:2px;
+      min-width:118px; text-align:center; white-space:nowrap; pointer-events:none;
+      padding:6px 12px; border:1px solid var(--line); border-radius:11px; background:var(--panel);
+    }
+    #sprint-status strong { color:var(--ember); font-size:22px; font-variant-numeric:tabular-nums; line-height:1 }
+    #sprint-status span { font-size:11px; color:var(--muted) }
+    #touch { display:none }
+    .mapping #touch, .mapping footer, .mapping #sprint-status { display:none }
+    .mapping #sprint { display:block }
     .mapping canvas { cursor:crosshair }
-    .mapping header { pointer-events:none }
-    .mapping nav { pointer-events:auto }
     @media (pointer:coarse),(max-width:680px) {
-      #touch { display:flex; justify-content:space-between; position:absolute; inset:auto 10px 12px }
-      #touch button { padding:0; width:clamp(48px,12vw,70px); height:58px; border-radius:16px }
+      :root { --readouts-top:calc(var(--top) + 56px) }
+      nav button { padding:0 8px; min-width:44px; font-size:12px }
       #keys { display:none }
-      footer { bottom:66px; justify-content:center; padding:0; background:none }
-      nav button { padding:9px; font-size:12px }
+      footer { top:var(--readouts-top); bottom:auto; padding:0; left:var(--left); right:auto; background:none }
+      #readout { padding:7px 9px 8px }
+      #slide { left:0; right:auto; top:calc(100% + 6px); bottom:auto }
+      #sprint-status {
+        top:var(--readouts-top); right:var(--right); left:auto; transform:none;
+        max-width:calc(100% - var(--left) - var(--right) - 114px); white-space:normal;
+      }
+      #touch {
+        display:flex; justify-content:space-between; align-items:end; gap:8px;
+        padding:0 var(--right); padding-left:var(--left); bottom:var(--bottom);
+      }
+      #touch button, #steering {
+        touch-action:none; pointer-events:auto; border:1px solid var(--line); border-radius:15px;
+        background:var(--panel); -webkit-tap-highlight-color:transparent;
+      }
+      #steering {
+        width:clamp(121px,35vw,184px); height:76px; position:relative; cursor:ew-resize;
+        display:grid; grid-template-columns:1fr 2fr 1fr; align-items:center; text-align:center;
+        padding:0 10px 15px; color:var(--muted); overflow:hidden;
+      }
+      #steering strong { font-size:11px; text-transform:uppercase; letter-spacing:.09em }
+      #steering.down { color:#fff; border-color:var(--ember) }
+      .chevron { width:9px; height:9px; border-right:2px solid currentColor; border-top:2px solid currentColor; justify-self:center }
+      .chevron:first-child { transform:rotate(-135deg) }
+      .chevron:last-of-type { transform:rotate(45deg) }
+      #steering::before, #steering::after { content:""; position:absolute; height:3px; border-radius:2px; bottom:17px }
+      #steering::before { left:20px; right:20px; background:#8799af64 }
+      #steering::after {
+        width:16px; height:6px; bottom:15.5px; background:var(--ember);
+        left:calc(50% + var(--steer-offset,0%)); transform:translateX(-50%);
+      }
+      #pedals {
+        display:grid; grid-template-columns:clamp(53px,15vw,72px) clamp(60px,17vw,86px);
+        align-items:end; gap:7px; grid-template-areas:". slide" "brake gas";
+      }
+      #pedals button { padding:0 4px; min-height:46px; font-size:12px }
+      #pedals [data-pedal="-1"] { grid-area:brake; height:60px }
+      #pedals [data-pedal="1"] {
+        grid-area:gas; height:76px; display:grid; align-content:center; justify-items:center; gap:5px;
+        background:#4d2d20ef; border-color:#ffbb8385; color:#ffe8d6;
+      }
+      #pedals [data-pedal="1"]::before {
+        content:""; width:9px; height:9px; border-top:2px solid currentColor; border-left:2px solid currentColor;
+        transform:rotate(45deg); opacity:.75;
+      }
+      #pedals [data-slide] { grid-area:slide; color:#ffe8d6; border-color:#ffbb8360 }
+      #pedals button.down { color:#1b120d; background:var(--ember); border-color:#ffe8d6 }
+    }
+    @media (max-width:360px) {
+      :root { --readouts-top:calc(var(--top) + 74px) }
+      small { position:absolute; top:calc(var(--top) + 48px); left:var(--left); right:var(--right); margin:0 }
+    }
+    @media (orientation:landscape) and (max-height:380px) {
+      #steering, #pedals [data-pedal="1"] { height:66px }
+      #pedals [data-pedal="-1"] { height:54px }
     }
   </style>
 </head>
 <body>
   <canvas aria-label="Winter driving on the Nordic coast"></canvas>
   <header>
-    <h1>Ultramarine Kittiwake<small>Nordvik</small></h1>
-    <nav>
+    <h1>Nordvik<small></small></h1>
+    <nav aria-label="Driving options">
       <button id="bounds" title="Toggle driving boundaries (B)" aria-pressed="false" aria-keyshortcuts="B">Bounds</button>
-      <button id="map" title="Region map (M)">Map</button>
-      <button id="reset" title="Restart (R)">Reset</button>
+      <button id="sound" title="Engine sound" aria-label="Engine sound" aria-pressed="false"></button>
+      <button id="map" title="Region map (M)" aria-keyshortcuts="M">Map</button>
+      <button id="reset" title="Restart (R)" aria-keyshortcuts="R">Reset</button>
     </nav>
   </header>
   <footer>
-    <span id="keys">WASD / Arrows · Drive &nbsp; Space + steer · Slide &nbsp; M · Map</span>
-    <span><b id="slide" hidden>Drifting</b><output id="speed" aria-live="off">0</output> km/h</span>
+    <span id="keys">WASD / Arrows · Drive &nbsp; Space + steer · Slide &nbsp; M · Map &nbsp; T · Coast sprint</span>
+    <div id="readout"><b id="slide" hidden>Drifting</b><output id="speed" aria-live="off">0</output><span id="units">km/h</span></div>
   </footer>
+  <div id="sprint-status" hidden><strong></strong><span></span></div>
+  <button id="sprint" aria-keyshortcuts="T">Coast sprint</button>
   <div id="touch">
-    <div class="pair"><button data-key="ArrowLeft" aria-label="Left">◀</button><button data-key="ArrowRight" aria-label="Right">▶</button></div>
-    <div class="pair"><button data-key="Space">Slide</button><button data-key="ArrowDown" aria-label="Brake or reverse">▼</button><button data-key="ArrowUp" aria-label="Accelerate">▲</button></div>
+    <div id="steering" role="group" aria-label="Steering">
+      <span class="chevron" aria-hidden="true"></span><strong>Steer</strong><span class="chevron" aria-hidden="true"></span>
+    </div>
+    <div id="pedals" role="group" aria-label="Pedals and slide assist">
+      <button data-pedal="-1" aria-label="Brake or reverse">Brake</button>
+      <button data-pedal="1" aria-label="Accelerate" aria-description="Drag up to Slide while holding the accelerator to slide under power.">Gas</button>
+      <button data-slide title="Drag up from Gas to slide under power">Slide</button>
+    </div>
   </div>
   <script src="region.js"></script>
   <script src="roads.js"></script>
   <script src="handling.js"></script>
   <script src="traffic.js"></script>
+  <script src="controls.js"></script>
+  <script src="audio.js"></script>
+  <script src="sprint.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

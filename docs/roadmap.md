@@ -1,5 +1,7 @@
 # Roadmap and decisions
 
+**2026-12-22 · Nordvik driving pass.** Free driving remains the default. The optional Coast sprint uses the South Shore for repeated handling runs, with local splits and a best-run ghost. The fixed north-up camera now eases ahead at speed. Check steering, recovery and two-thumb controls on a physical phone before tuning further.
+
 **2026-12-20 · Nordvik.** Keep the [approved fjord overview](references/nordvik.png) as the layout reference. Stream 64 × 40 gameplay tiles, half the width and height of the 32 × 20 proposal, at unchanged camera zoom and car scale. The 192-pixel tile interior spans about 191 canvas pixels at 1600 × 900. The painted roads set the layout. Driving corridors are traced against the gameplay tiles. Their widths include flat snowy verges where the artwork leaves room, with tighter limits on bridge decks, by buildings and at cliff edges.
 
 **2026-12-19 · First connected region.** River Valley replaces the test loop. Grip is the sole handling model, with a slide assist on Space. The new region brings forward parts of stages 3–5. Validate junctions, drift recovery and tile performance before further expansion.
