@@ -2,22 +2,26 @@
 
 // Timed drives along authored stretches of road, with splits, medals and a best-run ghost.
 function createTrials(paths) {
-  const upTo = (path,x,y) => {
-    const end = path.findIndex(p => Math.hypot(p[0]/3.6-x,p[1]/3.6-y)<1);
-    return path.slice(0,end+1);
+  // The stretch of a road between the points nearest to two map positions, in driving order.
+  const between = (index,from,to) => {
+    const path = paths[index];
+    const [a,b] = [from,to].map(([x,y]) => {
+      const gaps = path.map(p => Math.hypot(p[0]/3.6-x,p[1]/3.6-y));
+      return gaps.indexOf(Math.min(...gaps));
+    });
+    return a<b ? path.slice(a,b+1) : path.slice(b,a+1).reverse();
   };
-  const reversed = path => path.slice().reverse();
   const events = [
-    {id:"coast", key:"nordvik.coast.v1", name:"Coast sprint", place:"South Shore to town", medals:[32.5,37,46],
-      route:paths[1].slice(0,-3).reverse().concat(paths[0].slice(1,-1))},
-    {id:"bridge", name:"Fjord crossing", place:"Vestvik to the suspension bridge", medals:[26,29,35.5],
-      route:reversed(paths[13]).slice(1).concat(paths[12].slice(1))},
-    {id:"harbour", name:"Harbour loop", place:"Once around the old town", medals:[24,26,31],
+    {id:"coast", key:"nordvik.coast.v1", name:"Coast sprint", place:"South Shore to town", medals:[32.5,37,46], count:14,
+      route:between(1,[36,704],[491,588]).concat(between(0,[502,577],[987,618]))},
+    {id:"bridge", name:"Fjord crossing", place:"Vestvik to the suspension bridge", medals:[26,29,35.5], count:10,
+      route:between(13,[99,185.8],[354,308]).concat(between(12,[354,308],[495,579]).slice(1))},
+    {id:"harbour", name:"Harbour loop", place:"Once around the old town", medals:[24,26,31], count:7,
       route:paths[21].slice()},
-    {id:"forest", name:"Forest stage", place:"Upper woods to the north shore", medals:[41.5,47,58],
-      route:upTo(paths[17],462,144).concat(paths[18].slice(1),reversed(paths[8].slice(0,paths[8].findIndex(p => Math.hypot(p[0]/3.6-573.4,p[1]/3.6-266.5)<1))).slice(0,-1))},
-    {id:"summit", name:"Summit climb", place:"Town bypass to the lodge", medals:[37,40.5,48],
-      route:paths[44].slice(0,-1)}
+    {id:"forest", name:"Forest stage", place:"Upper woods to the north shore", medals:[41.5,47,58], count:14,
+      route:between(17,[146,201],[462,144]).concat(between(18,[462,144],[573.4,266.5]).slice(1),between(8,[573.4,266.5],[960.3,411]).slice(1))},
+    {id:"summit", name:"Summit climb", place:"Town bypass to the lodge", medals:[37,40.5,48], count:12,
+      route:between(44,[1141,481],[1497.6,121])}
   ];
 
   for (const event of events) {
@@ -26,15 +30,10 @@ function createTrials(paths) {
     event.start = {x,y,angle:Math.atan2(route[1][0]-x,y-route[1][1])};
     event.gates = [];
     event.line = createRoute(route);
-    let distance = 0;
-    for (let i=1; i<route.length; i++) {
-      const [x,y,width] = route[i];
-      const dx = x-route[i-1][0], dy = y-route[i-1][1];
-      distance += Math.hypot(dx,dy);
-      if ((distance>260 && i<route.length-4) || i===route.length-1) {
-        event.gates.push({x,y,width,angle:Math.atan2(dy,dx)});
-        distance = 0;
-      }
+    // Saved splits rely on the number of gates.
+    for (let i=1; i<=event.count; i++) {
+      const distance = event.line.length*i/event.count, {x,y,width} = event.line.sample(distance);
+      event.gates.push({x,y,width,angle:event.line.heading(distance)-Math.PI/2});
     }
     event.best = null;
     event.ghost = [];

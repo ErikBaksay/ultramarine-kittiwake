@@ -2,7 +2,7 @@
 
 // A small pool of drivers follows real routes and stays in the player's part of the region.
 function createTraffic(navigator, stops) {
-  const count = 11, reach = 1500, twoLane = 16.4;
+  const count = 11, reach = 1500, twoLane = 14.9;
   const vehicles = [];
   let looks = [];
 
@@ -42,7 +42,7 @@ function createTraffic(navigator, stops) {
     vehicle.angle = vehicle.route.heading(vehicle.distance,18);
     vehicle.forwardX = Math.sin(vehicle.angle);
     vehicle.forwardY = -Math.cos(vehicle.angle);
-    const lane = Math.min(10,Math.max(0,p.width-9));
+    const lane = Math.min(7.5,Math.max(0,p.width-9));
     vehicle.x = p.x-vehicle.forwardY*lane+vehicle.shoveX;
     vehicle.y = p.y+vehicle.forwardX*lane+vehicle.shoveY;
   }

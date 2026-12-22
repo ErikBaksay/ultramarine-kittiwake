@@ -39,7 +39,7 @@ Window light, the water mask and the coupe's paint mask are derived from that ar
 
 ### Checks
 
-`node tests/drive.js` drives every timed run, delivers parcels with and without traffic, and confirms that all addresses and lanterns can be reached.
+`node tests/drive.js` drives every road and timed run, delivers parcels with and without traffic, and confirms that all addresses and lanterns can be reached.
 
 | Document | What to find there |
 | --- | --- |

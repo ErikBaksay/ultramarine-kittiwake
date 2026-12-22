@@ -58,7 +58,9 @@ function createNavigator(paths) {
     first[index] = nodes.length;
     path.forEach(([x,y,width],i) => {
       nodes.push({x,y,width,links:[]});
-      if (i) link(nodes.length-2,nodes.length-1,Math.hypot(x-path[i-1][0],y-path[i-1][1]));
+      // Prefer the main road over an equally short cut through an alley.
+      const detour = 1+Math.max(0,20-width)/20;
+      if (i) link(nodes.length-2,nodes.length-1,Math.hypot(x-path[i-1][0],y-path[i-1][1])*detour);
     });
   });
 

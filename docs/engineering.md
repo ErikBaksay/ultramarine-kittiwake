@@ -8,12 +8,18 @@ Plain scripts share one page and load in the order listed in `index.html`. Canva
 | --- | --- |
 | `game.js` | Loop, modes, input, terrain streaming, drawing order and readouts |
 | `atmosphere.js` | Time of day, light map, window glow, water, aurora, snow and birds |
-| `region.js`, `roads.js`, `navigator.js` | Road data, driving limits and shortest routes |
+| `region.js`, `roads.js`, `navigator.js` | [Road data](#road-data), driving limits and shortest routes |
 | `handling.js`, `controls.js` | Vehicle physics and touch input |
 | `traffic.js`, `activities.js`, `trials.js` | Other drivers, parcels, slides, lanterns and timed runs |
 | `garage.js`, `interface.js`, `audio.js`, `profile.js` | Paint, menus, synthesised sound and saved progress |
 
 Each night frame draws terrain and cars, multiplies a 30% scale light map over them, then adds glow. Resolution and flake count step down if frames run long, and step back if that gained nothing. On an AMD Radeon RX Vega in headless Chromium at 1600 × 900, the town at night held 61 fps with a 95th percentile frame of 17.3 ms. Low-end hardware is unmeasured.
+
+### Road data
+
+Each `region.js` point holds the painted centre, half the painted width, and the distance from the centre to the driving limit on the left and right, seen in the direction the road is listed. An optional last value marks bare bridge and quay surfaces. Units are pixels of the 1586 × 992 overview, scaled by 3.6.
+
+The file produces two sets. `paths` follow the painted centre and serve routes, traffic, timed runs, lamps and the map. `corridors` are centred between the two limits and serve collision, snow and the outline shown with B. To move a limit, edit its left or right value and keep it outside the painted edge. `node tests/drive.js roads` checks that every road is connected, clear along its centre and drivable both ways.
 
 # Original proposal
 

@@ -1,6 +1,6 @@
 "use strict";
 
-const network = createRoads(paths,worldWidth,worldHeight);
+const network = createRoads(paths,corridors,worldWidth,worldHeight);
 const roadmap = createNavigator(paths);
 const addressBook = createAddresses(roadmap);
 const traffic = createTraffic(roadmap,addressBook);

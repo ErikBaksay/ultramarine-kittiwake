@@ -1,9 +1,9 @@
 "use strict";
 // Drives the real physics around every trial and a chain of parcels without a browser.
-// Run everything with `node tests/drive.js`, or one part: trials, addresses, parcels, places, traffic, busy.
+// Run everything with `node tests/drive.js`, or one part: roads, trials, addresses, parcels, places, traffic, busy.
 const fs = require("fs"), path = require("path");
 const {spawn} = require("child_process");
-const parts = ["trials","addresses","parcels","places","traffic","busy"], part = process.argv[2];
+const parts = ["roads","trials","addresses","parcels","places","traffic","busy"], part = process.argv[2];
 if (!part) {
   // Parts are independent, so each gets its own process.
   for (const name of parts) {
@@ -16,8 +16,8 @@ const files = ["profile","region","roads","handling","navigator","trials","activ
 const source = files.map(name => fs.readFileSync(path.join(root,name+".js"),"utf8")).join("\n");
 globalThis.addEventListener ??= () => {};
 const g = new Function(source.replaceAll('"use strict";',"")+`
-return {paths,worldWidth,worldHeight,createRoads,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,drive};`)();
-const network = g.createRoads(g.paths,g.worldWidth,g.worldHeight);
+return {paths,corridors,worldWidth,worldHeight,createRoads,createRoute,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,drive};`)();
+const network = g.createRoads(g.paths,g.corridors,g.worldWidth,g.worldHeight);
 const navigator = g.createNavigator(g.paths);
 const stops = g.createAddresses(navigator);
 let failures = 0;
@@ -25,11 +25,19 @@ const check = (ok,message) => { if (!ok) { failures++; console.log("FAIL",messag
 const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
 
 // Pure pursuit with corner braking. `pace` scales cornering confidence.
+// Like a player, it backs up when it stands facing the wrong way.
 function pilot(car,route,along,pace,stopAt=Infinity) {
   const speed = Math.hypot(car.vx,car.vy);
   const aim = route.sample(along+24+speed*1.5);
   const error = wrap(Math.atan2(aim.x-car.x,car.y-aim.y)-car.angle);
-  let limit = 40;
+  if (speed<2 && Math.abs(error)>0.9) car.stalled = (car.stalled ?? 0)+1;
+  else if (!car.backing) car.stalled = 0;
+  if (car.stalled>20) { car.backing = 60; car.stalled = 0; }
+  if (car.backing) {
+    car.backing--;
+    return {turn:-Math.sign(error), pedal:-1};
+  }
+  let limit = Math.abs(error)>1.2 ? 4 : 40;
   for (let d=10; d<170; d+=16) {
     const bend = Math.abs(wrap(route.heading(along+d+14,12)-route.heading(along+d-14,12)))/28;
     const corner = Math.sqrt(pace/Math.max(bend,1e-4));
@@ -39,6 +47,39 @@ function pilot(car,route,along,pace,stopAt=Infinity) {
   return {turn:Math.max(-1,Math.min(1,error*3.2)), pedal:speed<limit ? 1 : speed>limit+1.2 ? -1 : 0};
 }
 const fresh = ({x,y,angle=0}) => ({x,y,angle,vx:0,vy:0,steer:0,yawRate:0,shoulder:false,snow:0,bank:0});
+
+if (part === "roads") {
+// Every road joins the network, stays clear of the bank on its painted centre line, and can be driven both ways.
+const reached = new Set([0]), queue = [0];
+while (queue.length) for (const {to} of navigator.nodes[queue.pop()].links) if (!reached.has(to)) { reached.add(to); queue.push(to); }
+let first = 0, slowest = Infinity, tightest = Infinity;
+g.paths.forEach((road,index) => {
+  check(reached.has(first),"road "+index+" joins the network");
+  first += road.length;
+  const line = g.createRoute(road);
+  for (let d=0; d<=line.length; d+=6) {
+    const p = line.sample(d), car = fresh(p);
+    network.constrain(car,1/60);
+    check(Math.hypot(car.x-p.x,car.y-p.y)<0.01 && car.bank<0.35,"road "+index+" is open at "+(p.x/3.6).toFixed(0)+", "+(p.y/3.6).toFixed(0));
+  }
+  for (const corridor of g.corridors[index]) tightest = Math.min(tightest,corridor[2]);
+  if (line.length<150) return;
+  for (const route of [line,g.createRoute(road.slice().reverse())]) {
+    const car = fresh({...route.sample(0),angle:route.heading(12,10)});
+    let along = 0, ticks = 0;
+    for (; ticks<60*60 && along<route.length-20; ticks++) {
+      const on = route.project(car.x,car.y);
+      if (Math.abs(on.distance-along)<60) along = on.distance;
+      const {turn,pedal} = pilot(car,route,along,1.6);
+      g.drive(car,turn,pedal,false,1/60);
+      network.constrain(car,1/60);
+    }
+    check(along>=route.length-20,"road "+index+" can be driven to its end, stuck at "+(car.x/3.6).toFixed(0)+", "+(car.y/3.6).toFixed(0));
+    if (route.length>600) slowest = Math.min(slowest,route.length/(ticks/60));
+  }
+});
+console.log("Roads",g.paths.length,"narrowest limit",tightest.toFixed(1)+" units each side, slowest long road",slowest.toFixed(0)+" units/s");
+}
 
 if (part === "trials") {
 const trials = g.createTrials(g.paths);

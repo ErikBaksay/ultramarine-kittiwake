@@ -150,7 +150,7 @@ function createAtmosphere(paths, worldWidth, worldHeight) {
         const ox = px/3.6, oy = py/3.6;
         const town = ox>885 && ox<1215 && oy>385 && oy<655;
         const village = ox>85 && ox<300 && oy>170 && oy<292;
-        if (bare>0.9 || ((town || village) && width>16)) {
+        if (bare>0.9 || ((town || village) && width>14.9)) {
           lamps.push({x:px-(ey-y)/span*side*(width*0.86), y:py+(ex-x)/span*side*(width*0.86)});
           side = -side;
         }

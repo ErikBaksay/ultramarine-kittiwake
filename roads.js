@@ -1,6 +1,6 @@
 "use strict";
 
-function createRoads(paths, worldWidth = Infinity, worldHeight = Infinity) {
+function createRoads(paths, corridors, worldWidth = Infinity, worldHeight = Infinity) {
   const carRadius = 17;
   const minX = Number.isFinite(worldWidth) ? Math.min(carRadius, worldWidth / 2) : -Infinity;
   const minY = Number.isFinite(worldHeight) ? Math.min(carRadius, worldHeight / 2) : -Infinity;
@@ -11,25 +11,36 @@ function createRoads(paths, worldWidth = Infinity, worldHeight = Infinity) {
     return t * t * (3 - 2 * t);
   }
 
-  function drivingRadius(width, bare) {
-    return Math.max(0, width - 3 - 3 * bare);
+  // The soft bank starts at the painted edge, so the tarmac itself never drags.
+  function vergeWidth(verge, radius) {
+    return Math.max(1, Math.min(radius, Math.max(3, Math.min(9, verge))));
   }
 
-  function vergeWidth(radius) {
-    return Math.max(1, Math.min(9, radius * 0.5));
-  }
-
-  const segments = [];
+  const lines = [];
   for (const path of paths) {
-    const segmentCount = path.length === 1 ? 1 : path.length - 1;
-    for (let i = 0; i < segmentCount; i++) {
-      const [x, y, width, bare = 0] = path[i];
-      const [endX, endY, endWidth, endBare = 0] = path[i + 1] ?? path[i];
+    for (let i = 0; i < Math.max(1, path.length - 1); i++) {
+      const [x, y, width] = path[i];
+      const [endX, endY, endWidth] = path[i + 1] ?? path[i];
       const dx = endX - x;
       const dy = endY - y;
       const length = Math.hypot(dx, dy);
-      const start = drivingRadius(width, bare);
-      const end = drivingRadius(endWidth, endBare);
+      lines.push({
+        x, y, dx, dy, length,
+        ux: length ? dx / length : 0,
+        uy: length ? dy / length : 0,
+        width, widthChange: endWidth - width
+      });
+    }
+  }
+
+  const segments = [];
+  for (const corridor of corridors) {
+    for (let i = 0; i < Math.max(1, corridor.length - 1); i++) {
+      const [x, y, start, left, right, bare = 0] = corridor[i];
+      const [endX, endY, end, endLeft, endRight, endBare = 0] = corridor[i + 1] ?? corridor[i];
+      const dx = endX - x;
+      const dy = endY - y;
+      const length = Math.hypot(dx, dy);
       const radiusChange = end - start;
       const slope = length ? radiusChange / length : Math.sign(radiusChange);
       segments.push({
@@ -38,7 +49,8 @@ function createRoads(paths, worldWidth = Infinity, worldHeight = Infinity) {
         uy: length ? dy / length : 0,
         start, end, slope, radiusChange,
         taper: Math.abs(slope) < 1 ? slope / Math.sqrt(1 - slope * slope) : 0,
-        width, widthChange: endWidth - width,
+        left, leftChange: endLeft - left,
+        right, rightChange: endRight - right,
         bare, bareChange: endBare - bare
       });
     }
@@ -47,7 +59,7 @@ function createRoads(paths, worldWidth = Infinity, worldHeight = Infinity) {
   function nearest(x, y) {
     let best;
     let bestMargin = Infinity;
-    for (const segment of segments) {
+    for (const segment of lines) {
       const {x: startX, y: startY, dx, dy, length, ux, uy, width, widthChange} = segment;
       const along = (x - startX) * ux + (y - startY) * uy;
       const t = length ? Math.max(0, Math.min(1, along / length)) : Number(widthChange > 0);
@@ -73,10 +85,10 @@ function createRoads(paths, worldWidth = Infinity, worldHeight = Infinity) {
     car.y = y;
 
     let bestMargin = Infinity;
-    let bestRadius = 0, bestBare = 0, normalX = 0, normalY = 0;
+    let bestVerge = 1, bestBare = 0, normalX = 0, normalY = 0;
     let snow = segments.length ? 1 : 0;
     for (const segment of segments) {
-      const {x, y, dx, dy, length, ux, uy, start, slope, radiusChange, taper, bare, bareChange} = segment;
+      const {x, y, dx, dy, length, ux, uy, start, slope, radiusChange, taper, left, leftChange, right, rightChange, bare, bareChange} = segment;
       const rx = car.x - x;
       const ry = car.y - y;
       let t = Number(radiusChange > 0);
@@ -92,23 +104,25 @@ function createRoads(paths, worldWidth = Infinity, worldHeight = Infinity) {
       const radius = start + radiusChange * t;
       const margin = distance - radius;
       const bareFraction = bare + bareChange * t;
+      // Each side of the road has its own verge.
+      const verge = vergeWidth(dx * ry - dy * rx > 0 ? right + rightChange * t : left + leftChange * t, radius);
       if (margin < bestMargin) {
         bestMargin = margin;
-        bestRadius = radius;
+        bestVerge = verge;
         bestBare = bareFraction;
         normalX = distance ? offsetX / distance : 0;
         normalY = distance ? offsetY / distance : 0;
       }
       if (snow > 0 && margin < 8) {
         const bareBlend = bareFraction * smoothstep(1 - margin / 8);
-        snow = Math.min(snow, smoothstep(1 + margin / vergeWidth(radius)) * (1 - bareBlend));
+        snow = Math.min(snow, smoothstep(1 + margin / verge) * (1 - bareBlend));
       }
     }
 
     car.snow = bestMargin > 0 ? Math.min(snow, 1 - bestBare) : snow;
     car.shoulder = car.snow > 0.1;
     car.bank = segments.length
-      ? smoothstep(1 + bestMargin / vergeWidth(bestRadius))
+      ? smoothstep(1 + bestMargin / bestVerge)
       : 0;
     if (!car.bank) return;
 
