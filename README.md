@@ -4,7 +4,9 @@ A top-down winter driving game for the browser. Take a long coastal road, turn i
 
 ## Play Nordvik
 
-Open [index.html](index.html) directly in a modern browser. Keep the script, style and assets files beside the page. No installation or server is required.
+Open [index.html](index.html) directly in a modern browser. Keep the script, style and assets files beside the page. No installation is required.
+
+Flatpak and Snap browsers usually cannot read the neighbouring files when a page is opened directly. For those, run `python3 -m http.server 8090 --bind 127.0.0.1` in this folder and open [localhost:8090](http://localhost:8090/).
 
 - **Free drive.** Explore sixty connected roads while the evening passes from golden hour to a night of northern lights and back.
 - **Post run.** Follow the gold arrows and stop in the ring. Arrive on time with the parcel intact to build a streak.

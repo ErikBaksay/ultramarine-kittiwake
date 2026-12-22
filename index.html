@@ -106,5 +106,17 @@
   <script src="activities.js"></script>
   <script src="interface.js"></script>
   <script src="game.js"></script>
+  <script>
+    // Sandboxed browsers can be handed this page without the files beside it.
+    if (typeof createInterface === "undefined") {
+      document.body.innerHTML = `<main style="max-width:34em;margin:18vh auto;padding:0 24px;font:17px/1.55 system-ui,sans-serif;color:#f5f8fd">
+        <h1 style="font-size:32px;line-height:1.15;margin:0 0 16px">The game files did not load</h1>
+        <p>This browser can see the page but not the files beside it. Flatpak and Snap browsers do this when a file is opened directly.</p>
+        <p>In the project folder, run:</p>
+        <pre style="padding:14px 16px;border-radius:10px;background:#1b2c45;user-select:all">python3 -m http.server 8090 --bind 127.0.0.1</pre>
+        <p>Then open <a style="color:#ffc873" href="http://localhost:8090/">localhost:8090</a>.</p></main>`;
+      document.body.style.background = "#0e1a2c";
+    }
+  </script>
 </body>
 </html>
