@@ -3,162 +3,51 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Ultramarine Kittiwake — Nordvik</title>
-  <link rel="icon" href="data:,">
-  <style>
-    * { box-sizing:border-box }
-    [hidden] { display:none !important }
-    :root {
-      color-scheme:dark;
-      --edge:clamp(12px,2.4vw,36px);
-      --top:max(var(--edge),env(safe-area-inset-top));
-      --right:max(var(--edge),env(safe-area-inset-right));
-      --bottom:max(var(--edge),env(safe-area-inset-bottom));
-      --left:max(var(--edge),env(safe-area-inset-left));
-      --panel:#101d2bee;
-      --line:#adbdcc56;
-      --muted:#cbd6e1;
-      --ember:#ffbb83;
-    }
-    body { margin:0; overflow:hidden; background:#243040; color:#f8fbff; font:600 14px system-ui,sans-serif; user-select:none; -webkit-user-select:none }
-    canvas { display:block; width:100vw; height:100dvh; touch-action:none }
-    header, footer, #touch { position:absolute; inset-inline:0; pointer-events:none }
-    header {
-      top:0; display:flex; align-items:start; justify-content:space-between; gap:8px;
-      padding:var(--top) var(--right) 32px var(--left);
-      background:linear-gradient(#0e192bd1,transparent);
-    }
-    h1 { margin:0; font-size:clamp(20px,2.4vw,34px); letter-spacing:-.045em; line-height:1 }
-    small { display:block; margin-top:6px; color:#ffe4bf; font-size:12px; font-weight:650; line-height:1.2 }
-    nav { display:flex; gap:5px; pointer-events:auto }
-    button {
-      border:1px solid var(--line); border-radius:11px; background:var(--panel); color:inherit;
-      font:inherit; padding:0 12px; min-height:44px; cursor:pointer; touch-action:manipulation;
-      -webkit-tap-highlight-color:transparent;
-    }
-    button:focus-visible { outline:2px solid var(--ember); outline-offset:3px }
-    button:active, button.down { border-color:var(--ember); background:#62371f }
-    #bounds[aria-pressed="true"], #sound[aria-pressed="true"] { border-color:var(--ember); color:var(--ember) }
-    #sound { display:grid; place-items:center; min-width:44px; padding:0; position:relative }
-    #sound::before {
-      content:""; width:17px; height:18px; background:currentColor;
-      clip-path:polygon(0 34%,34% 34%,71% 8%,71% 92%,34% 66%,0 66%);
-    }
-    #sound::after { content:""; position:absolute; width:19px; height:2px; background:currentColor; transform:rotate(-50%); box-shadow:0 0 0 2px var(--panel) }
-    #sound[aria-pressed="true"]::after {
-      width:12px; height:13px; border-right:2px solid currentColor; border-radius:50%; transform:translateX(4px);
-      box-shadow:none; background:none;
-    }
-    footer {
-      bottom:0; display:flex; align-items:end; justify-content:space-between; gap:10px;
-      padding:20px var(--right) var(--bottom) var(--left);
-      background:linear-gradient(transparent,#0e192bc9);
-    }
-    #keys { margin-bottom:3px; color:#f4f6fb; font-size:12px }
-    #readout {
-      display:grid; grid-template-columns:auto auto; align-items:baseline; gap:2px 6px; position:relative;
-      padding:9px 13px 10px; white-space:nowrap; border:1px solid var(--line); border-radius:13px; background:var(--panel);
-    }
-    #speed { font-size:clamp(30px,4vw,53px); font-weight:720; letter-spacing:-.06em; line-height:.9; font-variant-numeric:tabular-nums }
-    #units { color:var(--muted); font-size:11px }
-    #slide {
-      position:absolute; right:0; bottom:calc(100% + 6px); background:#603417; color:#ffe4bf;
-      padding:4px 8px; border:1px solid #ffc99685; border-radius:6px; font-size:11px;
-    }
-    #sprint {
-      display:none; position:absolute; bottom:var(--bottom); left:var(--left);
-      color:#ffe4bf; border-color:#ffc99685;
-    }
-    #sprint-status {
-      position:absolute; top:var(--top); left:50%; transform:translateX(-50%); display:grid; gap:2px;
-      min-width:118px; text-align:center; white-space:nowrap; pointer-events:none;
-      padding:6px 12px; border:1px solid var(--line); border-radius:11px; background:var(--panel);
-    }
-    #sprint-status strong { color:var(--ember); font-size:22px; font-variant-numeric:tabular-nums; line-height:1 }
-    #sprint-status span { font-size:11px; color:var(--muted) }
-    #touch { display:none }
-    .mapping #touch, .mapping footer, .mapping #sprint-status { display:none }
-    .mapping #sprint { display:block }
-    .mapping canvas { cursor:crosshair }
-    @media (pointer:coarse),(max-width:680px) {
-      :root { --readouts-top:calc(var(--top) + 56px) }
-      nav button { padding:0 8px; min-width:44px; font-size:12px }
-      #keys { display:none }
-      footer { top:var(--readouts-top); bottom:auto; padding:0; left:var(--left); right:auto; background:none }
-      #readout { padding:7px 9px 8px }
-      #slide { left:0; right:auto; top:calc(100% + 6px); bottom:auto }
-      #sprint-status {
-        top:var(--readouts-top); right:var(--right); left:auto; transform:none;
-        max-width:calc(100% - var(--left) - var(--right) - 114px); white-space:normal;
-      }
-      #touch {
-        display:flex; justify-content:space-between; align-items:end; gap:8px;
-        padding:0 var(--right); padding-left:var(--left); bottom:var(--bottom);
-      }
-      #touch button, #steering {
-        touch-action:none; pointer-events:auto; border:1px solid var(--line); border-radius:15px;
-        background:var(--panel); -webkit-tap-highlight-color:transparent;
-      }
-      #steering {
-        width:clamp(121px,35vw,184px); height:76px; position:relative; cursor:ew-resize;
-        display:grid; grid-template-columns:1fr 2fr 1fr; align-items:center; text-align:center;
-        padding:0 10px 15px; color:var(--muted); overflow:hidden;
-      }
-      #steering strong { font-size:11px; text-transform:uppercase; letter-spacing:.09em }
-      #steering.down { color:#fff; border-color:var(--ember) }
-      .chevron { width:9px; height:9px; border-right:2px solid currentColor; border-top:2px solid currentColor; justify-self:center }
-      .chevron:first-child { transform:rotate(-135deg) }
-      .chevron:last-of-type { transform:rotate(45deg) }
-      #steering::before, #steering::after { content:""; position:absolute; height:3px; border-radius:2px; bottom:17px }
-      #steering::before { left:20px; right:20px; background:#8799af64 }
-      #steering::after {
-        width:16px; height:6px; bottom:15.5px; background:var(--ember);
-        left:calc(50% + var(--steer-offset,0%)); transform:translateX(-50%);
-      }
-      #pedals {
-        display:grid; grid-template-columns:clamp(53px,15vw,72px) clamp(60px,17vw,86px);
-        align-items:end; gap:7px; grid-template-areas:". slide" "brake gas";
-      }
-      #pedals button { padding:0 4px; min-height:46px; font-size:12px }
-      #pedals [data-pedal="-1"] { grid-area:brake; height:60px }
-      #pedals [data-pedal="1"] {
-        grid-area:gas; height:76px; display:grid; align-content:center; justify-items:center; gap:5px;
-        background:#4d2d20ef; border-color:#ffbb8385; color:#ffe8d6;
-      }
-      #pedals [data-pedal="1"]::before {
-        content:""; width:9px; height:9px; border-top:2px solid currentColor; border-left:2px solid currentColor;
-        transform:rotate(45deg); opacity:.75;
-      }
-      #pedals [data-slide] { grid-area:slide; color:#ffe8d6; border-color:#ffbb8360 }
-      #pedals button.down { color:#1b120d; background:var(--ember); border-color:#ffe8d6 }
-    }
-    @media (max-width:360px) {
-      :root { --readouts-top:calc(var(--top) + 74px) }
-      small { position:absolute; top:calc(var(--top) + 48px); left:var(--left); right:var(--right); margin:0 }
-    }
-    @media (orientation:landscape) and (max-height:380px) {
-      #steering, #pedals [data-pedal="1"] { height:66px }
-      #pedals [data-pedal="-1"] { height:54px }
-    }
-  </style>
+  <meta name="theme-color" content="#0b1626">
+  <meta name="description" content="A winter driving game on a hand-painted Nordic coast.">
+  <title>Ultramarine Kittiwake</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232346e0'/%3E%3Cpath d='M3 12c5-3 9-1 13 5 4-6 8-8 13-5-5 0-9 3-11 9h-4C12 15 8 12 3 12z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
 </head>
-<body>
-  <canvas aria-label="Winter driving on the Nordic coast"></canvas>
-  <header>
-    <h1>Nordvik<small></small></h1>
-    <nav aria-label="Driving options">
-      <button id="bounds" title="Toggle driving boundaries (B)" aria-pressed="false" aria-keyshortcuts="B">Bounds</button>
-      <button id="sound" title="Engine sound" aria-label="Engine sound" aria-pressed="false"></button>
-      <button id="map" title="Region map (M)" aria-keyshortcuts="M">Map</button>
-      <button id="reset" title="Restart (R)" aria-keyshortcuts="R">Reset</button>
-    </nav>
-  </header>
-  <footer>
-    <span id="keys">WASD / Arrows · Drive &nbsp; Space + steer · Slide &nbsp; M · Map &nbsp; T · Coast sprint</span>
-    <div id="readout"><b id="slide" hidden>Drifting</b><output id="speed" aria-live="off">0</output><span id="units">km/h</span></div>
-  </footer>
-  <div id="sprint-status" hidden><strong></strong><span></span></div>
-  <button id="sprint" aria-keyshortcuts="T">Coast sprint</button>
+<body class="titled">
+  <canvas id="view" aria-label="Winter driving on the Nordic coast"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <div id="hud">
+    <header>
+      <div id="where"><h1 id="place">South Shore</h1><p id="sky"></p></div>
+      <nav aria-label="Driving options">
+        <button id="reset" aria-keyshortcuts="R" title="Back on the road (R)">Reset</button>
+        <button id="map" aria-keyshortcuts="M" title="Region map (M)">Map</button>
+        <button id="menu" aria-keyshortcuts="Escape" title="Menu (Esc)">Menu</button>
+      </nav>
+    </header>
+    <section id="task" hidden aria-live="polite">
+      <strong id="task-main"></strong><span id="task-note"></span>
+      <i id="task-bar"><b></b></i>
+    </section>
+    <div id="chain" hidden><b id="chain-points">0</b><span id="chain-multiplier"></span><i><b></b></i></div>
+    <div id="toasts" aria-live="polite"></div>
+    <div id="welcome" aria-hidden="true"></div>
+    <div id="corner">
+      <canvas id="minimap" width="300" height="300" aria-hidden="true"></canvas>
+      <p id="purse"><span><b id="kroner">0</b> kr</span><span><i class="lantern"></i><b id="lanterns">0</b></span></p>
+    </div>
+    <div id="readout">
+      <svg viewBox="0 0 120 120" aria-hidden="true"><path class="track" d="M24 96A51 51 0 1 1 96 96"/><path id="dial" d="M24 96A51 51 0 1 1 96 96" pathLength="100"/></svg>
+      <output id="speed" aria-live="off">0</output><span>km/h</span><em id="gear">1</em>
+    </div>
+    <p id="keys"><kbd>W A S D</kbd> drive <kbd>Space</kbd> slide <kbd>P</kbd> parcel <kbd>M</kbd> map <kbd>Esc</kbd> menu</p>
+  </div>
+
+  <p id="map-note" hidden>Pick a road to travel there</p>
+
+  <div id="photo-bar" hidden>
+    <span>Move with arrows or drag. Zoom with Q and E.</span>
+    <button id="photo-out" aria-label="Zoom out">−</button><button id="photo-in" aria-label="Zoom in">+</button>
+    <button id="photo-time">Time</button><button id="photo-save">Save picture</button><button id="photo-done">Done</button>
+  </div>
+
   <div id="touch">
     <div id="steering" role="group" aria-label="Steering">
       <span class="chevron" aria-hidden="true"></span><strong>Steer</strong><span class="chevron" aria-hidden="true"></span>
@@ -169,13 +58,53 @@
       <button data-slide title="Drag up from Gas to slide under power">Slide</button>
     </div>
   </div>
+
+  <main id="title">
+    <svg id="bird" viewBox="0 0 120 52" aria-hidden="true"><path d="M2 14C22 2 42 10 60 34 78 10 98 2 118 14 99 13 82 25 71 47 67 52 53 52 49 47 38 25 21 13 2 14z"/><path class="tip" d="M2 14c6-3.6 12-5.4 18-5.3l-4 5.8C11 13.700 7 13.700 2 14zM118 14c-6-3.6-12-5.4-18-5.3l4 5.8c5-.8 9-.8 14-.5z"/></svg>
+    <h2>Ultramarine<br>Kittiwake</h2>
+    <p>One orange coupe, sixty roads and a long blue evening on the Nordvik coast.</p>
+    <div id="choices">
+      <button data-start="free">Free drive</button>
+      <button data-start="post">Post run</button>
+      <button data-panel="runs">Timed runs</button>
+      <button data-panel="garage">Garage</button>
+      <button data-panel="settings">Settings</button>
+    </div>
+  </main>
+
+  <aside id="panel" hidden aria-label="Menu">
+    <div id="tabs" role="tablist">
+      <button role="tab" data-tab="drive">Drive</button>
+      <button role="tab" data-tab="runs">Runs</button>
+      <button role="tab" data-tab="garage">Garage</button>
+      <button role="tab" data-tab="settings">Settings</button>
+      <button id="close" aria-label="Close menu">✕</button>
+    </div>
+    <div id="page"></div>
+  </aside>
+
+  <section id="result" hidden aria-label="Run result">
+    <i id="medal"></i>
+    <h2 id="result-time"></h2>
+    <p id="result-note"></p>
+    <ol id="result-medals"></ol>
+    <div><button id="again">Try again</button><button id="onward">Next run</button><button id="leave">Free drive</button></div>
+  </section>
+  <div id="fade" aria-hidden="true"></div>
+
+  <script src="profile.js"></script>
   <script src="region.js"></script>
   <script src="roads.js"></script>
+  <script src="navigator.js"></script>
   <script src="handling.js"></script>
   <script src="traffic.js"></script>
   <script src="controls.js"></script>
   <script src="audio.js"></script>
-  <script src="sprint.js"></script>
+  <script src="atmosphere.js"></script>
+  <script src="garage.js"></script>
+  <script src="trials.js"></script>
+  <script src="activities.js"></script>
+  <script src="interface.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

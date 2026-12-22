@@ -1,4 +1,21 @@
-# Engineering proposal
+# Engineering
+
+## Version 1 as built
+
+Plain scripts share one page and load in the order listed in `index.html`. Canvas 2D is used because it can draw artwork opened straight from disk, where WebGL cannot read textures.
+
+| File | Responsibility |
+| --- | --- |
+| `game.js` | Loop, modes, input, terrain streaming, drawing order and readouts |
+| `atmosphere.js` | Time of day, light map, window glow, water, aurora, snow and birds |
+| `region.js`, `roads.js`, `navigator.js` | Road data, driving limits and shortest routes |
+| `handling.js`, `controls.js` | Vehicle physics and touch input |
+| `traffic.js`, `activities.js`, `trials.js` | Other drivers, parcels, slides, lanterns and timed runs |
+| `garage.js`, `interface.js`, `audio.js`, `profile.js` | Paint, menus, synthesised sound and saved progress |
+
+Each night frame draws terrain and cars, multiplies a 30% scale light map over them, then adds glow. Resolution and flake count step down if frames run long, and step back if that gained nothing. On an AMD Radeon RX Vega in headless Chromium at 1600 × 900, the town at night held 61 fps with a 95th percentile frame of 17.3 ms. Low-end hardware is unmeasured.
+
+# Original proposal
 
 ## Browser runtime
 

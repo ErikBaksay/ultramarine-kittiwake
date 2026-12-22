@@ -1,0 +1,34 @@
+"use strict";
+
+// Progress and preferences live in this browser. Everything still works if storage is blocked.
+const profile = (() => {
+  const key = "nordvik.profile.v1";
+  const state = {
+    kroner:0, deliveries:0, streak:0, bestDrift:0,
+    lanterns:[], medals:{},
+    paint:"ember", paints:["ember"], extra:"none", extras:["none"],
+    sound:true, music:true, time:"auto"
+  };
+  try {
+    const saved = JSON.parse(localStorage.getItem(key)) ?? {};
+    for (const [name,value] of Object.entries(state)) {
+      if (typeof saved[name] === typeof value && Array.isArray(saved[name]) === Array.isArray(value)) state[name] = saved[name];
+    }
+  } catch {}
+  let pending = 0;
+  function write() {
+    clearTimeout(pending);
+    pending = 0;
+    try { localStorage.setItem(key,JSON.stringify(state)); } catch {}
+  }
+  addEventListener("pagehide", write);
+  return {
+    state,
+    save() { pending ||= setTimeout(write,400); },
+    earn(amount) {
+      state.kroner += Math.round(amount);
+      this.save();
+      return Math.round(amount);
+    }
+  };
+})();

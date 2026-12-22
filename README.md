@@ -1,26 +1,43 @@
 # Ultramarine Kittiwake
 
-A top-down winter driving game for the browser. Take a long coastal road, turn inland through the spruce forest, or spend an evening learning to drift along the fjord. Driving is the point. Racing and progression are optional ideas.
+A top-down winter driving game for the browser. Take a long coastal road, turn inland through the spruce forest, or spend an evening learning to drift along the fjord. Driving is the point. Everything else is there when you want it.
 
-## Nordvik
+## Play Nordvik
 
-Open [index.html](index.html) directly in a modern browser. Keep the JavaScript files and assets folder beside the page. No installation or server is required.
+Open [index.html](index.html) directly in a modern browser. Keep the script, style and assets files beside the page. No installation or server is required.
 
-- Drive with **WASD** or the **arrow keys**. Down brakes and then reverses.
-- Hold **Space** while steering at speed to slide. Release to recover. Ease off the throttle on loose snow and brake before tight turns.
-- On a phone, drag across **Steer** for fine control. Hold **Gas** and slide your thumb up to **Slide** to drift under power. Move back down to regain grip. Hold **Brake** to stop and reverse.
-- Press **M** or tap **Map** to pause and see your heading. Pick a road to travel there and return to free driving. **R** or **Reset** returns to the south shore.
-- Press **T** or choose **Map → Coast sprint** for a timed run. The clock starts on pedal input. Follow the turquoise line through 14 gates. **Reset** retries the run. **T** or **Map → End sprint** resumes free driving.
-- Your best splits are saved in this browser when local storage is available. Runs up to two minutes also save a ghost to race against.
-- Tap the speaker to enable engine and tyre sounds.
-- Press **B** or tap **Bounds** to toggle red driving boundaries in both views.
-- Follow the coast east to the harbour, climb the northeastern switchbacks or cross the western suspension bridge.
+- **Free drive.** Explore sixty connected roads while the evening passes from golden hour to a night of northern lights and back.
+- **Post run.** Follow the gold arrows and stop in the ring. Arrive on time with the parcel intact to build a streak.
+- **Timed runs.** Five routes with gates, splits, a best-run ghost and three medals each. The clock starts when you touch a pedal.
+- **Slides and close passes.** Chain them for a growing multiplier. A hard knock loses the chain.
+- **Lanterns.** Thirty wait beside the smaller roads. Light them all for the Aurora paint.
+- **Garage.** Spend kroner on paint and roof options. Progress is saved in this browser when local storage is available.
 
-This finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowy shoulders progressively reduce grip, while bridges have firmer edges. Traffic is visual and can pass through the player.
+| Action | Keyboard | Gamepad |
+| --- | --- | --- |
+| Drive, brake and reverse | WASD or arrows | Triggers and left stick |
+| Slide | Hold Space and steer | A or right bumper |
+| Back on the road, or retry a timed run | R | Y |
+| Take or hand back a parcel | P | X |
+| Map and quick travel | M | View |
+| Menu | Esc | Menu |
+| Timed runs, garage | T, G | |
+| Photo mode | C | |
+| Time of day, horn, driving limits | N, H, B | |
+
+On a phone, drag across **Steer** for fine control. Hold **Gas** and slide your thumb up to **Slide** to drift under power. Hold **Brake** to stop and reverse.
+
+The finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowy shoulders progressively reduce grip, while bridges have firmer edges. All sound and music is synthesised in the browser.
 
 ### Artwork
 
 The Nordic coast was generated for this project using the approved winter artwork as a style reference. Overlapping detail passes were aligned and blended offline into 64 × 40 tiles. Each contains 192 × 192 pixels and a two-pixel border on every side. Nearby WebP tiles load over a lower-resolution overview. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
+
+Window light, the water mask and the coupe's paint mask are derived from that artwork by [tools/bake-atmosphere.py](tools/bake-atmosphere.py). Run it again after changing terrain tiles or roads, then update the tile list in `atmosphere.js` if it reports a different set.
+
+### Checks
+
+`node tests/drive.js` drives every timed run, delivers parcels with and without traffic, and confirms that all addresses and lanterns can be reached.
 
 | Document | What to find there |
 | --- | --- |
