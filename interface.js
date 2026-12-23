@@ -90,7 +90,7 @@ function createInterface(actions) {
     },
     runs() {
       const {events,format} = actions.trials;
-      return [heading("Timed runs"),el("p",{textContent:"The clock starts when you touch a pedal. Your best run comes along as a ghost."}),
+      return [heading("Timed runs"),el("p",{textContent:"The clock starts when you set off. Your best run comes along as a ghost."}),
         ...events.map(event => {
           const best = event.best?.at(-1);
           const node = row(event.name,event.place,best ? format(best) : `Gold ${event.medals[0]} s`,() => actions.start("trial",event.id));
@@ -141,13 +141,15 @@ function createInterface(actions) {
       const rows = [
         heading("Time of day"),
         segments([["auto","Passing"],["golden","Golden"],["dusk","Dusk"],["night","Night"]],state.time,change("time")),
+        heading("Driving help"),segments(onOff,state.help,change("help")),
+        el("p",{textContent:"Follows the road, slows for bends and passes other cars. Always on when you drive by touch."}),
         heading("Sound"),segments(onOff,state.sound,change("sound")),
         heading("Music"),segments(onOff,state.music,change("music")),
         heading("Show driving limits"),segments(onOff,actions.bounds(),actions.setBounds),
         heading("Controls")
       ];
       const list = el("dl");
-      for (const [name,value] of [["Drive","W A S D or arrows"],["Slide","Hold Space and steer"],["Horn","H"],["Back on the road","R"],
+      for (const [name,value] of [["Touch","Hold to drive, drag to turn off"],["Drive","W A S D or arrows"],["Slide","Hold Space and steer"],["Horn","H"],["Back on the road","R"],
         ["Parcel","P"],["Timed runs","T"],["Garage","G"],["Map","M"],["Time of day","N"],["Photo mode","C"],["Driving limits","B"],
         ["Gamepad","Triggers, left stick, A to slide"]]) list.append(el("dt",{textContent:name}),el("dd",{textContent:value}));
       return [...rows,list];

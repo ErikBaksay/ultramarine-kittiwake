@@ -9,6 +9,7 @@ const post = createPost(roadmap,addressBook);
 const style = createStyle();
 const lanterns = createLanterns(paths,network);
 const atmosphere = createAtmosphere(paths,worldWidth,worldHeight);
+const helper = createHelper(paths,roadmap);
 const sound = createDriveAudio();
 const canvas = document.querySelector("#view");
 const ctx = canvas.getContext("2d", {alpha:false});
@@ -27,7 +28,8 @@ const view = {x:0, y:0, w:1, h:1, zoom:1};
 let mode = "title", exploringMap = false, dirty = true;
 let throttle = 0, braking = false, showBounds = false, boundaryPath, boundaryLayer;
 let painter, sprite, streak = 0, trialAlong = 0, knock = 0, driven = 0, region = "";
-let detail = 1, pixelCap = 1600, ticks = 0;
+let detail = 1, pixelCap = 1600, ticks = 0, steered = -9;
+const handheld = matchMedia("(pointer:coarse)");
 
 // Tyre marks are short world-space segments. Powder is a pool of soft sprites.
 const marks = Array.from({length:3000}, () => ({}));
@@ -41,6 +43,8 @@ const paused = () => photo || exploringMap || ui.paneled || ui.resulting || mode
 function reset(x=733*scale, y=620.3*scale, angle=Math.PI/2) {
   keys.clear();
   touchDrive.clear();
+  helper.clear();
+  steered = -9;
   dirty = true;
   Object.assign(car, {x, y, vx:0, vy:0, angle, steer:0, yawRate:0, shoulder:false, snow:0, bank:0});
   Object.assign(previous, {x,y,angle,leadX:0,leadY:0});
@@ -339,6 +343,45 @@ function puff(x,y,dx,dy,life,size,grow=9) {
   Object.assign(powder[flake++%powder.length],{x,y,dx,dy,life,full:life,size,grow});
 }
 
+// Blend the driving help with what the player asks for. By touch it does everything but choose the way.
+function assist(turn,pedal,slide) {
+  const speed = Math.hypot(car.vx,car.vy), forward = car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle);
+  if (turn || pedal || slide) touchDrive.used = false;
+  const touch = touchDrive.held || touchDrive.used;
+  if (!touch && !profile.state.help || pedal<0) {
+    helper.clear();
+    return {turn,pedal,slide};
+  }
+  if (turn) steered = driven;
+  const going = touchDrive.held || pedal>0;
+  const run = mode==="trial" && !trials.finished, {job} = post;
+  const recent = !touch && driven-steered<45;
+  const help = helper.step(car,dt,{
+    wish:touch ? touchDrive.wish : recent ? car.angle : null,
+    fresh:touch ? touchDrive.fresh : recent,
+    back:touch && touchDrive.back(car.angle),
+    manual:!going || Boolean(turn),
+    route:run ? trials.event.line : job?.route ?? null,
+    progress:run ? trialAlong : job?.along ?? 0, stop:!run,
+    cap:touch && !run ? 19 : Infinity, pace:run ? 2.7 : touch ? 1.7 : 2.3,
+    others:run ? [] : traffic.active, flair:touch
+  });
+  if (help.spin) {
+    car.angle += help.spin;
+    if (ticks%2===0) puff(car.x-Math.sin(car.angle)*9,car.y+Math.cos(car.angle)*9,(Math.random()-0.5)*50,(Math.random()-0.5)*50,0.7,3);
+  }
+  if (touch && !going) {
+    // Letting go rolls to a gentle stop along the road.
+    if (speed<0.8) car.vx = car.vy = 0;
+    return {turn:help.turn, pedal:speed<0.8 ? 0 : -0.4*Math.sign(forward), slide:false};
+  }
+  if (touch) return help;
+  return {
+    turn:turn || (speed>1.5 || going ? help.turn : 0), slide,
+    pedal:pedal ? turn ? speed>help.limit+2 ? 0 : pedal : Math.min(pedal,help.pedal) : 0
+  };
+}
+
 function step() {
   if (exploringMap) return;
   ticks++;
@@ -348,10 +391,12 @@ function step() {
   if (photo || ui.paneled || mode === "title") return;
   const driving = !ui.resulting;
   const events = traffic.step(dt,car,mode!=="trial");
-  const turn = driving ? clamp(touchDrive.turn || pad.turn || Number(keys.has("ArrowRight") || keys.has("KeyD"))
+  let turn = driving ? clamp(pad.turn || Number(keys.has("ArrowRight") || keys.has("KeyD"))
                                 - Number(keys.has("ArrowLeft") || keys.has("KeyA")),-1,1) : 0;
-  const pedal = driving ? touchDrive.pedal || pad.pedal || Number(keys.has("ArrowUp") || keys.has("KeyW"))
+  let pedal = driving ? pad.pedal || Number(keys.has("ArrowUp") || keys.has("KeyW"))
                                   - Number(keys.has("ArrowDown") || keys.has("KeyS")) : -Number(car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle)>0.5);
+  let slide = pad.slide || keys.has("Space");
+  if (driving) ({turn,pedal,slide} = assist(turn,pedal,slide));
   previous.x = car.x;
   previous.y = car.y;
   previous.angle = car.angle;
@@ -359,7 +404,7 @@ function step() {
   previous.leadY = camera.leadY;
   let bump = events.hit;
   if (pedal || car.vx || car.vy) {
-    drive(car, turn, pedal, touchDrive.slide || pad.slide || keys.has("Space"), dt);
+    drive(car, turn, pedal, slide, dt);
     const {vx,vy} = car;
     network.constrain(car, dt);
     bump = Math.max(bump,Math.hypot(vx-car.vx,vy-car.vy)-1.5);
@@ -859,6 +904,7 @@ function render(blend) {
   const angle = previous.angle + (car.angle-previous.angle)*blend;
   const seconds = atmosphere.seconds, title = mode==="title";
   let zoom = Math.max(Math.min(w,h)/420,Math.max(w,h)/765)/(1+camera.speed*0.004);
+  if (handheld.matches && !title) zoom *= 0.86;  // Show more of the road on a small screen.
   let focusX = cx, focusY = cy;
   if (title) {
     // Drift over the old town and the fjord behind the title.
@@ -942,6 +988,8 @@ function render(blend) {
     drawTarget(post.job.stop);
     drawGuide(post.job.route,post.job.along ?? 0,"#ffcf7f");
   }
+  // Show which way the car will go while the thumb points somewhere.
+  if (touchDrive.wish!==null && helper.line && mode==="free" && !photo) drawGuide(helper.line,helper.along,"#fff");
   if (mode==="trial" && !trials.finished && !photo) {
     trials.draw(ctx,seconds);
     drawGuide(trials.event.line,trialAlong,"#8bffea");
@@ -966,6 +1014,7 @@ function updateReadouts() {
   ui.text("kroner",profile.state.kroner.toLocaleString("en"));
   ui.text("lanterns",`${lanterns.count}/${lanterns.items.length}`);
   ui.node("keys").classList.toggle("gone",driven>260);
+  ui.node("hold").classList.toggle("gone",driven>90 || touchDrive.held);
 
   const {job} = post, trial = mode==="trial";
   taskPanel.hidden = !job && !trial;
@@ -981,7 +1030,7 @@ function updateReadouts() {
     const best = trials.event.best?.at(-1);
     taskPanel.classList.remove("late");
     ui.text("task-main",trials.format(trials.ticks));
-    ui.text("task-note",trials.ticks ? `Gate ${trials.progress}` : best ? `Best ${trials.format(best)} · touch a pedal to go` : "Touch a pedal to go");
+    ui.text("task-note",trials.ticks ? `Gate ${trials.progress}` : best ? `Best ${trials.format(best)}` : handheld.matches ? "Hold to go" : "Drive to go");
     taskBar.style.transform = `scaleX(${clamp(trialAlong/trials.event.line.length,0,1).toFixed(3)})`;
   }
   chainPanel.hidden = style.points<60;

@@ -29,7 +29,7 @@ function createTraffic(navigator, stops) {
       if (end-distance<260) continue;
       Object.assign(vehicle, {
         route, distance, end:Math.min(end,route.length), van, jam:0, yielding:0,
-        cruise:62+Math.random()*30, speed:55, alpha:0, stun:0, shoveX:0, shoveY:0, spin:0, passed:false, honked:0,
+        cruise:62+Math.random()*30, speed:55, aside:0, alpha:0, stun:0, shoveX:0, shoveY:0, spin:0, passed:false, honked:0,
         look:Math.floor(Math.random()*32), length:van ? 34 : 27
       });
       locate(vehicle);
@@ -45,7 +45,7 @@ function createTraffic(navigator, stops) {
     vehicle.angle = vehicle.route.heading(vehicle.distance,18);
     vehicle.forwardX = Math.sin(vehicle.angle);
     vehicle.forwardY = -Math.cos(vehicle.angle);
-    const lane = Math.min(7.5,Math.max(0,p.width-9));
+    const lane = Math.min(7.5,Math.max(0,p.width-9))+vehicle.aside;
     vehicle.x = p.x-vehicle.forwardY*lane+vehicle.shoveX;
     vehicle.y = p.y+vehicle.forwardX*lane+vehicle.shoveY;
   }
@@ -69,6 +69,8 @@ function createTraffic(navigator, stops) {
       }
       const dx = car.x-vehicle.x, dy = car.y-vehicle.y, gap = Math.hypot(dx,dy);
       const left = vehicle.end-vehicle.distance;
+      // Drivers tuck in towards their own verge as the player comes past.
+      vehicle.aside += ((gap<150 ? 4 : 0)-vehicle.aside)*Math.min(1,dt*3);
       const fading = left<70;
       vehicle.yielding = Math.max(0,vehicle.yielding-dt);
       const shown = vehicle.yielding ? 0.4 : 1;

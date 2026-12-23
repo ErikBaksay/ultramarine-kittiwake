@@ -40,6 +40,7 @@
       <output id="speed" aria-live="off">0</output><span>km/h</span><em id="gear">1</em>
     </div>
     <p id="keys"><kbd>W A S D</kbd> drive <kbd>Space</kbd> slide <kbd>P</kbd> parcel <kbd>M</kbd> map <kbd>Esc</kbd> menu</p>
+    <p id="hold"><b>Hold anywhere to drive</b><span>Drag towards a side road to take it. Let go to stop.</span></p>
   </div>
 
   <p id="map-note" hidden>Pick a road to travel there</p>
@@ -50,16 +51,7 @@
     <button id="photo-time">Time</button><button id="photo-save">Save picture</button><button id="photo-done">Done</button>
   </div>
 
-  <div id="touch">
-    <div id="steering" role="group" aria-label="Steering">
-      <span class="chevron" aria-hidden="true"></span><strong>Steer</strong><span class="chevron" aria-hidden="true"></span>
-    </div>
-    <div id="pedals" role="group" aria-label="Pedals and slide assist">
-      <button data-pedal="-1" aria-label="Brake or reverse">Brake</button>
-      <button data-pedal="1" aria-label="Accelerate" aria-description="Drag up to Slide while holding the accelerator to slide under power.">Gas</button>
-      <button data-slide title="Drag up from Gas to slide under power">Slide</button>
-    </div>
-  </div>
+  <div id="stick" aria-hidden="true"><i></i></div>
 
   <main id="title">
     <svg id="bird" viewBox="0 0 120 52" aria-hidden="true"><path d="M2 14C22 2 42 10 60 34 78 10 98 2 118 14 99 13 82 25 71 47 67 52 53 52 49 47 38 25 21 13 2 14z"/><path class="tip" d="M2 14c6-3.6 12-5.4 18-5.3l-4 5.8C11 13.700 7 13.700 2 14zM118 14c-6-3.6-12-5.4-18-5.3l4 5.8c5-.8 9-.8 14-.5z"/></svg>
@@ -100,6 +92,7 @@
   <script src="navigator.js"></script>
   <script src="handling.js"></script>
   <script src="traffic.js"></script>
+  <script src="helper.js"></script>
   <script src="controls.js"></script>
   <script src="audio.js"></script>
   <script src="atmosphere.js"></script>

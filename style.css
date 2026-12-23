@@ -36,7 +36,7 @@ button:disabled { opacity:.5; cursor:default }
 
 /* Driving display */
 #hud { text-shadow:var(--shade); transition:opacity .4s }
-.titled #hud, .mapping #hud > :not(header), .photo #hud, .photo #touch, .titled #touch, .mapping #touch, .paused #touch { opacity:0; visibility:hidden }
+.titled #hud, .mapping #hud > :not(header), .photo #hud, .paused #stick { opacity:0; visibility:hidden }
 header { display:flex; justify-content:space-between; align-items:flex-start; padding:var(--top) var(--right) 0 var(--left) }
 #place { font-size:clamp(20px,2.1vw,30px); font-weight:700; letter-spacing:-.025em; line-height:1.05 }
 #sky { margin-top:5px; color:var(--muted); font-variant-numeric:tabular-nums }
@@ -145,7 +145,11 @@ dt { color:var(--muted) } dd { font-weight:650; font-variant-numeric:tabular-num
 .photo #view { cursor:grab }
 #photo-bar { position:absolute; left:50%; bottom:var(--bottom); transform:translateX(-50%); display:flex; align-items:center; gap:6px; width:max-content; max-width:96vw }
 #photo-bar span { padding-right:10px; text-shadow:var(--shade) }
-#touch { display:none }
+#stick { position:absolute; left:0; top:0; width:0; height:0; pointer-events:none; opacity:0; transition:opacity .18s }
+#stick.down { opacity:1 }
+#stick::before { content:""; position:absolute; inset:-46px; border-radius:50%; border:2px solid #ffffff6b; background:#0c182940 }
+#stick i { position:absolute; inset:-21px; border-radius:50%; background:#ffc873d9; box-shadow:0 2px 14px #050b1680 }
+#hold { display:none }
 
 @media (pointer:coarse),(max-width:680px) {
   nav button { padding:0 11px; font-size:13px }
@@ -164,41 +168,14 @@ dt { color:var(--muted) } dd { font-weight:650; font-variant-numeric:tabular-num
   #toasts { top:calc(29% + 74px) }
   .toast { font-size:15px }
   #welcome { bottom:34% }
-  #touch {
-    position:absolute; inset-inline:0; pointer-events:none;
-    display:flex; justify-content:space-between; align-items:end; gap:8px;
-    padding:0 var(--right); padding-left:var(--left); bottom:var(--bottom);
-  }
-  #touch button, #steering { touch-action:none; pointer-events:auto; border:1px solid var(--line); border-radius:15px; background:var(--glass); -webkit-tap-highlight-color:transparent }
-  #steering {
-    width:clamp(121px,35vw,184px); height:76px; position:relative; cursor:ew-resize;
-    display:grid; grid-template-columns:1fr 2fr 1fr; align-items:center; text-align:center;
-    padding:0 10px 15px; color:var(--muted); overflow:hidden;
-  }
-  #steering strong { font-size:13px }
-  #steering.down { color:#fff; border-color:var(--ember) }
-  .chevron { width:9px; height:9px; border-right:2px solid currentColor; border-top:2px solid currentColor; justify-self:center }
-  .chevron:first-child { transform:rotate(-135deg) }
-  .chevron:last-of-type { transform:rotate(45deg) }
-  #steering::before, #steering::after { content:""; position:absolute; height:3px; border-radius:2px; bottom:17px }
-  #steering::before { left:20px; right:20px; background:#8799af64 }
-  #steering::after { width:16px; height:6px; bottom:15.5px; background:var(--gold); left:calc(50% + var(--steer-offset,0%)); transform:translateX(-50%) }
-  #pedals {
-    display:grid; grid-template-columns:clamp(53px,15vw,72px) clamp(60px,17vw,86px);
-    align-items:end; gap:7px; grid-template-areas:". slide" "brake gas";
-  }
-  #pedals button { padding:0 4px; min-height:46px; font-size:13px }
-  #pedals [data-pedal="-1"] { grid-area:brake; height:60px }
-  #pedals [data-pedal="1"] { grid-area:gas; height:76px; display:grid; align-content:center; justify-items:center; gap:5px; background:#4d2d20ef; border-color:#ffbb8385; color:#ffe8d6 }
-  #pedals [data-pedal="1"]::before { content:""; width:9px; height:9px; border-top:2px solid currentColor; border-left:2px solid currentColor; transform:rotate(45deg); opacity:.75 }
-  #pedals [data-slide] { grid-area:slide; color:#ffe8d6; border-color:#ffbb8360 }
-  #pedals button.down { color:#1b120d; background:var(--gold); border-color:#ffe8d6 }
+  #hold { display:grid; gap:4px; position:absolute; left:50%; bottom:calc(var(--bottom) + 7%); transform:translateX(-50%); width:max-content; max-width:88vw; text-align:center; transition:opacity .6s }
+  #hold b { font-size:23px; font-weight:750; letter-spacing:-.02em }
+  #hold span { font-size:14px; color:#dce6f5 }
+  #hold.gone { opacity:0 }
   #page { padding:18px 16px 30px }
   #tabs { padding-left:8px; padding-right:4px }
 }
 @media (orientation:landscape) and (max-height:420px) {
-  #steering, #pedals [data-pedal="1"] { height:66px }
-  #pedals [data-pedal="-1"] { height:54px }
   #title h2 { font-size:15vh }
   #title p { margin:10px 0 14px }
   #bird { width:48px; margin-bottom:8px }

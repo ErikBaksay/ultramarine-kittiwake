@@ -10,7 +10,7 @@ Flatpak and Snap browsers usually cannot read the neighbouring files when a page
 
 - **Free drive.** Explore over seventy connected roads while the evening passes from golden hour to a night of northern lights and back.
 - **Post run.** Follow the gold arrows and stop in the ring. Arrive on time with the parcel intact to build a streak.
-- **Timed runs.** Five routes with gates, splits, a best-run ghost and three medals each. The clock starts when you touch a pedal.
+- **Timed runs.** Five routes with gates, splits, a best-run ghost and three medals each. The clock starts when you set off.
 - **Slides and close passes.** Chain them for a growing multiplier. A hard knock loses the chain.
 - **Lanterns.** Thirty wait beside the smaller roads. Light them all for the Aurora paint.
 - **Garage.** Spend kroner on paint and roof options. Progress is saved in this browser when local storage is available.
@@ -28,7 +28,9 @@ Flatpak and Snap browsers usually cannot read the neighbouring files when a page
 | Move, zoom and leave photo mode | WASD, Q and E, Esc | Left stick, triggers, B |
 | Time of day, horn, driving limits | N, H, B | |
 
-On a phone, drag across **Steer** for fine control. Hold **Gas** and slide your thumb up to **Slide** to drift under power. Hold **Brake** to stop and reverse.
+On a phone, hold one thumb anywhere to drive and let go to stop. The car follows the road, slows for bends, slides and passes other cars by itself. Drag towards a side road to take it, or pull back to turn round. Parcels and timed runs follow their own route.
+
+**Driving help** gives keyboards and gamepads the same road following while you are not steering. Turn it off in Settings to drive everything yourself.
 
 The finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowy shoulders progressively reduce grip, while bridges have firmer edges. All sound and music is synthesised in the browser.
 
@@ -42,7 +44,7 @@ The browser and home screen icons in `assets/` are plain reductions of Erik's [k
 
 ### Checks
 
-`node tests/drive.js` drives every road and timed run, delivers parcels with and without traffic, and confirms that all addresses and lanterns can be reached.
+`node tests/drive.js` drives every road and timed run, delivers parcels with and without traffic, repeats them with a single resting thumb, and confirms that all addresses and lanterns can be reached.
 
 | Document | What to find there |
 | --- | --- |

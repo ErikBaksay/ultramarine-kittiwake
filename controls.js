@@ -1,108 +1,76 @@
 "use strict";
 
+// One thumb anywhere on the picture. Hold to drive, let go to stop, drag towards a side road to take it.
 const touchDrive = (() => {
-  const touch = document.querySelector("#touch");
-  const steering = document.querySelector("#steering");
-  const gas = touch.querySelector('[data-pedal="1"]');
-  const brake = touch.querySelector('[data-pedal="-1"]');
-  const slideButton = touch.querySelector("[data-slide]");
-  const pedalPointers = new Map();
-  let steeringPointer = null;
-  let turn = 0, pedal = 0, slide = false;
+  const surface = document.querySelector("#view"), stick = document.querySelector("#stick");
+  const rest = 16, full = 46;  // Pixels before a drag counts, and the longest pull shown.
+  let pointer = null, originX = 0, originY = 0, wish = null, aimed = -Infinity, back = false, used = false;
 
-  function steer(value) {
-    turn = value;
-    steering.style.setProperty("--steer-offset", value * 32 + "%");
-  }
-
-  function updateSteering(event) {
-    const {left, width} = steering.getBoundingClientRect();
-    const position = ((event.clientX - left) / width - 0.5) / 0.34;
-    const strength = Math.min(1, Math.max(0, (Math.abs(position) - 0.1) / 0.9));
-    steer(Math.sign(position) * strength);
-  }
-
-  steering.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || steeringPointer !== null) return;
-    event.preventDefault();
-    steering.setPointerCapture(event.pointerId);
-    steeringPointer = event.pointerId;
-    steering.classList.add("down");
-    updateSteering(event);
+  surface.addEventListener("pointerdown", event => {
+    if (event.button !== 0 || pointer !== null || document.body.matches(".titled,.mapping,.photo,.paneled,.paused")) return;
+    pointer = event.pointerId;
+    used = true;
+    surface.setPointerCapture(pointer);
+    originX = event.clientX;
+    originY = event.clientY;
+    wish = null;
+    show(0,0);
+    stick.classList.add("down");
   });
 
-  function updatePedals() {
-    let accelerating = false, braking = false;
-    slide = false;
-    for (const press of pedalPointers.values()) {
-      accelerating ||= press.button === gas;
-      braking ||= press.button === brake;
-      slide ||= press.button === slideButton || press.sliding;
+  function show(x,y) {
+    stick.style.transform = `translate(${originX}px,${originY}px)`;
+    stick.firstElementChild.style.transform = `translate(${x}px,${y}px)`;
+  }
+
+  surface.addEventListener("pointermove", event => {
+    if (event.pointerId !== pointer) return;
+    let x = event.clientX-originX, y = event.clientY-originY;
+    const pull = Math.hypot(x,y);
+    if (pull>full) {
+      // The ring trails behind the thumb, so a new direction is always one short drag away.
+      originX += x*(1-full/pull);
+      originY += y*(1-full/pull);
+      x *= full/pull;
+      y *= full/pull;
     }
-    pedal = braking ? -1 : Number(accelerating);
-    gas.classList.toggle("down", accelerating && !braking);
-    brake.classList.toggle("down", braking);
-    slideButton.classList.toggle("down", slide);
-  }
-
-  for (const button of [gas, brake, slideButton]) {
-    button.addEventListener("pointerdown", event => {
-      if (event.button !== 0) return;
-      event.preventDefault();
-      button.setPointerCapture(event.pointerId);
-      pedalPointers.set(event.pointerId, {button, sliding:false});
-      updatePedals();
-    });
-  }
-
-  touch.addEventListener("pointermove", event => {
-    if (event.pointerId === steeringPointer) updateSteering(event);
-    const press = pedalPointers.get(event.pointerId);
-    if (press?.button !== gas) return;
-    // Keep accelerating when the right thumb moves up onto the slide assist.
-    const {top, left, right} = gas.getBoundingClientRect();
-    const sliding = event.clientY < top - 4 && event.clientX >= left - 12 && event.clientX <= right + 12;
-    if (sliding === press.sliding) return;
-    press.sliding = sliding;
-    updatePedals();
+    show(x,y);
+    if (pull<rest) { wish = null; return; }
+    const angle = Math.atan2(x,-y);
+    if (wish===null || Math.cos(angle-wish)<0.9) {
+      wish = angle;
+      aimed = performance.now();
+    }
+    // Only a long, deliberate pull asks for a turn round.
+    back = pull>=full-1 && performance.now()-aimed<700;
   });
-
-  function endSteering() {
-    steeringPointer = null;
-    steering.classList.remove("down");
-    steer(0);
-  }
-
-  function release(event) {
-    if (event.pointerId === steeringPointer) endSteering();
-    if (pedalPointers.delete(event.pointerId)) updatePedals();
-  }
-
-  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    touch.addEventListener(name, release);
-  }
-  touch.addEventListener("contextmenu", event => event.preventDefault());
 
   function clear() {
-    if (steeringPointer !== null) {
-      if (steering.hasPointerCapture(steeringPointer)) steering.releasePointerCapture(steeringPointer);
-      endSteering();
-    }
-    for (const [pointer, {button}] of pedalPointers) {
-      if (button.hasPointerCapture(pointer)) button.releasePointerCapture(pointer);
-    }
-    pedalPointers.clear();
-    updatePedals();
+    if (pointer !== null && surface.hasPointerCapture(pointer)) surface.releasePointerCapture(pointer);
+    pointer = wish = null;
+    aimed = -Infinity;
+    back = false;
+    stick.classList.remove("down");
   }
-
+  for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    surface.addEventListener(name, event => { if (event.pointerId === pointer) clear(); });
+  }
+  surface.addEventListener("contextmenu", event => event.preventDefault());
   addEventListener("blur", clear);
   document.addEventListener("visibilitychange", () => { if (document.hidden) clear(); });
-  matchMedia("(orientation: portrait)").addEventListener("change", clear);
 
   return {
-    get turn() { return turn; },
-    get pedal() { return pedal; },
-    get slide() { return slide; },
+    get held() { return pointer !== null; },
+    get wish() { return wish; },
+    get fresh() { return performance.now()-aimed<4500; },
+    // True once when the thumb was pulled away from where the car is heading.
+    back(heading) {
+      if (!back || wish===null) return false;
+      back = false;
+      return Math.cos(wish-heading)<-0.77;
+    },
+    get used() { return used; },
+    set used(value) { used = value; },
     clear
   };
 })();

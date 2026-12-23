@@ -55,7 +55,7 @@ function createPost(navigator,stops) {
     const {stop,route} = best;
     job = {
       stop, route, left:route.length, total:route.length, condition:100, elapsed:0, style:0,
-      limit:Math.round(route.length/92+10+hairpins(route)*2.5), arriving:false
+      limit:Math.round(route.length/74+12+hairpins(route)*2.5), arriving:false
     };
     previous = stop;
     stray = 0;

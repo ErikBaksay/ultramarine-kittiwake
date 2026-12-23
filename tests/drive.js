@@ -1,9 +1,9 @@
 "use strict";
 // Drives the real physics around every trial and a chain of parcels without a browser.
-// Run everything with `node tests/drive.js`, or one part: roads, trials, addresses, parcels, places, traffic, busy.
+// Run everything with `node tests/drive.js`, or one part: roads, trials, addresses, parcels, places, traffic, busy, hold, holdruns.
 const fs = require("fs"), path = require("path");
 const {spawn} = require("child_process");
-const parts = ["roads","trials","addresses","parcels","places","traffic","busy"], part = process.argv[2];
+const parts = ["roads","trials","addresses","parcels","places","traffic","busy","hold","holdruns"], part = process.argv[2];
 if (!part) {
   // Parts are independent, so each gets its own process.
   for (const name of parts) {
@@ -12,11 +12,11 @@ if (!part) {
   return;
 }
 const root = path.join(__dirname,"..");
-const files = ["profile","region","roads","handling","navigator","trials","activities","traffic"];
+const files = ["profile","region","roads","handling","navigator","trials","activities","traffic","helper"];
 const source = files.map(name => fs.readFileSync(path.join(root,name+".js"),"utf8")).join("\n");
 globalThis.addEventListener ??= () => {};
 const g = new Function(source.replaceAll('"use strict";',"")+`
-return {paths,corridors,worldWidth,worldHeight,createRoads,createRoute,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,drive};`)();
+return {paths,corridors,worldWidth,worldHeight,createRoads,createRoute,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,createHelper,drive};`)();
 const network = g.createRoads(g.paths,g.corridors,g.worldWidth,g.worldHeight);
 const navigator = g.createNavigator(g.paths);
 const stops = g.createAddresses(navigator);
@@ -197,6 +197,75 @@ for (let n=0; n<20; n++) {
   if (!result) { post.cancel(); Object.assign(car,fresh(job.stop)); }
 }
 console.log("Busy parcels 20, knocks",knocks,"longest stand-off",slowest.toFixed(1)+" s");
+}
+// Phone driving: a thumb rests on the screen and never moves.
+function hold(car,helper,options) {
+  const help = helper.step(car,1/60,options);
+  car.angle += help.spin;
+  const {vx,vy} = car;
+  if (help.pedal || vx || vy) g.drive(car,help.turn,help.pedal,help.slide,1/60);
+  network.constrain(car,1/60);
+  return help;
+}
+
+if (part === "hold") {
+const helper = g.createHelper(g.paths,navigator), traffic = g.createTraffic(navigator,stops);
+let still = 0, longest = 0, knocks = 0, scraped = 0, ticks = 0, distance = 0, slides = 0;
+// Free drive from every address, holding all the time.
+for (const stop of stops) {
+  const near = network.nearest(stop.x,stop.y), car = fresh({x:near.x,y:near.y,angle:near.angle});
+  helper.clear();
+  still = 0;
+  for (let i=0; i<60*40; i++) {
+    if (traffic.step(1/60,car,true).hit>2.6) knocks++;
+    hold(car,helper,{cap:19,others:traffic.active});
+    const speed = Math.hypot(car.vx,car.vy);
+    still = speed<1 ? still+1/60 : 0;
+    longest = Math.max(longest,still);
+    scraped += car.bank>0.6; slides += Boolean(car.sliding); distance += speed/60; ticks++;
+  }
+}
+check(longest<6,"holding keeps the car moving, still for "+longest.toFixed(1)+" s");
+check(scraped/ticks<0.04,"holding stays off the banks");
+console.log("Hold: average",(distance/ticks*60*3.6).toFixed(0)+" km/h, on a bank",(scraped/ticks*100).toFixed(1)+"%, sliding",(slides/ticks*100).toFixed(1)+"%, knocks",knocks,"in",Math.round(ticks/3600)+" min, longest wait",longest.toFixed(1)+" s");
+
+// Every parcel arrives without any steering, traffic included.
+const post = g.createPost(navigator,stops), car = fresh({x:733*3.6,y:620.3*3.6,angle:Math.PI/2});
+let onTime = 0, share = 0;
+helper.clear();
+for (let n=0; n<30; n++) {
+  const job = post.next(car,n%7);
+  let result = null;
+  for (let i=0; i<60*150 && !result; i++) {
+    traffic.step(1/60,car,true);
+    hold(car,helper,{cap:19,others:traffic.active,route:job.route,progress:job.along ?? 0,stop:true});
+    result = post.step(car,1/60);
+  }
+  check(result,"held parcel for "+job.stop.name+" arrives, at "+(car.x/3.6).toFixed(0)+", "+(car.y/3.6).toFixed(0));
+  if (!result) { post.cancel(); Object.assign(car,fresh(job.stop)); helper.clear(); continue; }
+  onTime += result.onTime;
+  share = Math.max(share,result.seconds/job.limit);
+}
+check(onTime>=27,"held parcels are on time");
+console.log("Held parcels 30, on time",onTime,"slowest share of limit",share.toFixed(2));
+}
+
+if (part === "holdruns") {
+const trials = g.createTrials(g.paths), helper = g.createHelper(g.paths,navigator);
+for (const event of trials.events) {
+  const car = fresh(trials.begin(event.id));
+  helper.clear();
+  let finish = null, along = 0;
+  for (let i=0; i<60*150 && !finish; i++) {
+    const on = event.line.project(car.x,car.y);
+    if (Math.abs(on.distance-along)<200) along = on.distance;
+    const {pedal} = hold(car,helper,{route:event.line,progress:along,pace:2.7});
+    const result = trials.step(car,pedal);
+    if (result?.type === "finish") finish = result;
+  }
+  check(finish?.medal,event.name+" earns a medal by holding");
+  console.log(event.name.padEnd(16),finish ? (finish.ticks/60).toFixed(1)+" "+finish.medal : "unfinished");
+}
 }
 console.log(part+":",failures ? failures+" failed" : "passed");
 process.exitCode = failures ? 1 : 0;
