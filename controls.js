@@ -28,9 +28,7 @@ const touchDrive = (() => {
     let x = event.clientX-originX, y = event.clientY-originY;
     const pull = Math.hypot(x,y);
     if (pull>full) {
-      // The ring trails behind the thumb, so a new direction is always one short drag away.
-      originX += x*(1-full/pull);
-      originY += y*(1-full/pull);
+      // The ring stays where the thumb came down. Only the knob moves, up to the edge.
       x *= full/pull;
       y *= full/pull;
     }
