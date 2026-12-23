@@ -6,7 +6,7 @@ function createInterface(actions) {
   const body = document.body, state = profile.state;
   const panel = $("panel"), page = $("page");
   const cache = new Map();
-  let tab = "drive", showroom = null, returnFocus = null;
+  let tab = "drive", showroom = null, returnFocus = null, look = null;
 
   // Skip unchanged text so the readouts stay cheap.
   function text(id,value) {
@@ -127,6 +127,8 @@ function createInterface(actions) {
   const pages = {
     drive() {
       const {job,mode} = actions.status();
+      if (mode === "test") return [heading("Test drive"),row("Resume","Back to the car","Esc",close),
+        row("Back to the garage","End the test drive","G",actions.endTry)];
       const list = [heading("On the road")];
       if (mode !== "title") list.push(row("Resume","Back to the car","Esc",close));
       list.push(
@@ -162,13 +164,23 @@ function createInterface(actions) {
     },
     garage() {
       showroom = el("canvas",{id:"showroom",width:880,height:380});
-      const swatches = (items,owned,current,choose) => {
+      const owns = (list,id) => state[list].includes(id);
+      const wanted = [[cars,"car","cars"],[paints,"paint","paints"],[extras,"extra","extras"]]
+        .filter(([,field,list]) => !owns(list,look[field])).map(([items,field,list]) => [items.find(item => item.id===look[field]),list]);
+      const keep = () => { for (const field of ["car","paint","extra"]) state[field] = look[field]; profile.save(); };
+      const show = () => { actions.repaint(); refresh(); };
+
+      // Tapping only shows a thing on the stand. Buying is always its own button.
+      const swatches = (items,field,list) => {
         const node = el("div",{className:items===cars ? "swatches models" : "swatches"});
         for (const item of items) {
-          const has = owned.includes(item.id);
-          const note = item.id===current ? items===cars ? "Driving" : "Fitted" : has ? "Owned" : item.price===null ? item.note : `${item.price} kr`;
-          const button = el("button",{disabled:!has && (item.price===null || state.kroner<item.price),
-            onclick:() => { actions.tap(); choose(item); }});
+          const note = item.id===state[field] ? items===cars ? "Driving" : "Fitted" : owns(list,item.id) ? "Owned" : item.price===null ? item.note : `${item.price} kr`;
+          const button = el("button",{onclick:() => {
+            actions.tap();
+            look = {...look,[field]:item.id};
+            if (owns("cars",look.car) && owns("paints",look.paint) && owns("extras",look.extra)) keep();
+            show();
+          }});
           if (items===paints) {
             const color = Array.isArray(item.color) ? `linear-gradient(90deg,${item.color})` : item.color ?? item.swatch;
             const chip = el("i");
@@ -177,31 +189,34 @@ function createInterface(actions) {
           }
           button.append(el("span",{},item.name,el("small",{textContent:note})));
           if (items===cars) {
-            const picture = actions.portrait(item);
-            button.prepend(picture);
+            button.prepend(actions.portrait(item,look.paint));
             button.append(el("small",{className:"trait",textContent:item.note}));
           }
-          button.setAttribute("aria-pressed",String(item.id===current));
+          button.setAttribute("aria-pressed",String(item.id===look[field]));
           node.append(button);
         }
         return node;
       };
-      const pick = (field,list) => item => {
-        if (!state[list].includes(item.id)) {
-          state.kroner -= item.price;
-          state[list].push(item.id);
+
+      const price = wanted.reduce((sum,[item]) => sum+item.price,0), locked = wanted.find(([item]) => item.price===null);
+      const buy = el("button",{id:"buy",disabled:!wanted.length || Boolean(locked) || price>state.kroner,
+        textContent:!wanted.length ? "Yours" : locked ? locked[0].note : price>state.kroner ? `${price} kr, ${price-state.kroner} to go` : `Buy for ${price} kr`,
+        onclick:() => {
+          state.kroner -= price;
+          for (const [item,list] of wanted) state[list].push(item.id);
           actions.sound("bank");
-        }
-        state[field] = item.id;
-        profile.save();
-        actions.repaint();
-        refresh();
-      };
-      return [showroom,heading(`${state.kroner.toLocaleString("en")} kr to spend`),
-        el("p",{textContent:"Earn kroner from parcels, slides, lanterns and medals."}),
-        heading("Car"),swatches(cars,state.cars,state.car,pick("car","cars")),
-        heading("Paint"),swatches(paints,state.paints,state.paint,pick("paint","paints")),
-        heading("Roof"),swatches(extras,state.extras,state.extra,pick("extra","extras"))];
+          keep();
+          show();
+        }});
+      const names = [cars.find(item => item.id===look.car).name,paints.find(item => item.id===look.paint).name,
+        look.extra==="none" ? "" : extras.find(item => item.id===look.extra).name].filter(Boolean).join(", ");
+      const stage = el("div",{id:"stage"},showroom,el("p",{textContent:names}),el("div",{},
+        el("button",{id:"try",textContent:"Test drive, 30 s",onclick:() => { actions.tap(); actions.tryCar(look); }}),buy));
+      return [stage,heading(`${state.kroner.toLocaleString("en")} kr to spend`),
+        el("p",{textContent:"Tap anything to see it on the car. Earn kroner from parcels, slides, lanterns and medals."}),
+        heading("Car"),swatches(cars,"car","cars"),
+        heading("Paint"),swatches(paints,"paint","paints"),
+        heading("Roof"),swatches(extras,"extra","extras")];
     },
     settings() {
       const rows = [
@@ -222,6 +237,11 @@ function createInterface(actions) {
 
   function refresh() {
     if (panel.hidden) return;
+    if (tab==="garage" && !look) {
+      const {car,paint,extra} = actions.trying() ?? state;
+      look = {car,paint,extra};
+      actions.repaint();
+    }
     const top = page.scrollTop, active = [...page.querySelectorAll("button")].indexOf(document.activeElement);
     page.replaceChildren(...pages[tab]());
     page.scrollTop = top;
@@ -229,7 +249,9 @@ function createInterface(actions) {
     for (const button of $("tabs").querySelectorAll("[data-tab]")) button.setAttribute("aria-selected",String(button.dataset.tab===tab));
     if (tab !== "garage") showroom = null;
   }
-  function open(name="drive") {
+  function open(name="drive",shown=null) {
+    look = shown;
+    if (look) actions.repaint();
     if (panel.hidden) returnFocus = document.activeElement;
     tab = name;
     panel.hidden = false;
@@ -242,7 +264,7 @@ function createInterface(actions) {
   function close() {
     if (panel.hidden) return;
     panel.hidden = true;
-    showroom = null;
+    showroom = look = null;
     flag("paneled",false);
     page.replaceChildren();
     returnFocus?.blur?.();
@@ -315,6 +337,7 @@ function createInterface(actions) {
   return {
     text, flag, setup, closeSetup, tip, toast, welcome, open, close, refresh, result, fade, drawShowroom, node:$,
     hideResult() { $("result").hidden = true; },
+    get look() { return look; },
     get paneled() { return !panel.hidden; },
     get settingUp() { return !$("setup").hidden; },
     get tab() { return panel.hidden ? null : tab; },

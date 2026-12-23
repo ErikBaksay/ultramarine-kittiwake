@@ -20,7 +20,7 @@ function createAddresses(navigator) {
 }
 
 function createPost(navigator,stops) {
-  let job = null, previous = null, stray = 0;
+  let job = null, previous = null, stray = 0, held = false;
 
   // Doubling back costs a few seconds, so parcels allow for each hairpin on the way.
   function hairpins(route) {
@@ -63,7 +63,7 @@ function createPost(navigator,stops) {
   }
 
   function step(car,dt) {
-    if (!job) return null;
+    if (!job || held) return null;
     if (job.elapsed || car.vx || car.vy) job.elapsed += dt;
     const on = job.route.project(car.x,car.y);
     job.left = job.route.length-on.distance;
@@ -87,9 +87,10 @@ function createPost(navigator,stops) {
   return {
     next, step,
     cancel() { job = null; },
-    damage(amount) { if (job) job.condition = Math.max(10,job.condition-amount); },
-    style(points) { if (job) job.style += points; },
-    get job() { return job; }
+    damage(amount) { if (job && !held) job.condition = Math.max(10,job.condition-amount); },
+    style(points) { if (job && !held) job.style += points; },
+    hold(value) { held = value; },  // Set a parcel aside during a test drive.
+    get job() { return held ? null : job; }
   };
 }
 
@@ -166,6 +167,7 @@ function createLanterns(paths,network) {
       if (item.x<view.x-30 || item.y<view.y-30 || item.x>view.x+view.w+30 || item.y>view.y+view.h+30) continue;
       ctx.save();
       ctx.translate(item.x,item.y);
+      ctx.scale(0.75,0.75);
       if (!item.lit) {
         const pulse = (seconds*0.55)%1;
         ctx.strokeStyle = "#ffe0a0";

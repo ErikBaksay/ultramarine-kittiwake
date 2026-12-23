@@ -13,7 +13,7 @@ Flatpak and Snap browsers usually cannot read the neighbouring files when a page
 - **Timed runs.** Five routes with gates, splits, a best-run ghost and three medals each. The clock starts when you set off.
 - **Slides and close passes.** Chain them for a growing multiplier. A hard knock loses the chain.
 - **Lanterns.** Thirty wait beside the smaller roads. Light them all for the Aurora paint.
-- **Garage.** Spend kroner on three more cars, paint and roof options. Each car drives a little differently. Progress is saved in this browser when local storage is available.
+- **Garage.** Spend kroner on three more cars, paint and roof options. Tap anything to see it on the car, and take any look for a 30 second test drive before buying. Each car drives a little differently. Progress is saved in this browser when local storage is available.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |

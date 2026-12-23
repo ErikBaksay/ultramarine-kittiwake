@@ -2,7 +2,9 @@
 
 // Every car shares the same easy handling. These factors only shade it, with the coupe as 1.
 // `swing` is how far the tail comes out in a slide, `care` the share of a knock that reaches the parcel,
-// `cruise` the relaxed touch speed in m/s. Length and roof centre are in world units.
+// `cruise` the relaxed touch speed in m/s. Length, height and roof centre are in artwork units, 18 to a car width.
+// `carSize` turns those into world units, so a five metre car sits believably beside a nine metre cabin.
+const carSize = 0.6;
 const cars = [
   {id:"coupe", name:"Classic coupe", price:0, note:"Light and lively", length:27, tall:27, roof:0,
     power:1, drag:1, grip:1, swing:1, care:1, cruise:19},

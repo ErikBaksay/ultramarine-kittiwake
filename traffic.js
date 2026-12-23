@@ -31,7 +31,7 @@ function createTraffic(navigator, stops) {
       Object.assign(vehicle, {
         route, distance, end:Math.min(end,route.length), van, jam:0, yielding:0,
         cruise:62+Math.random()*30, speed:55, aside:0, alpha:0, stun:0, shoveX:0, shoveY:0, spin:0, passed:false, honked:0,
-        look:Math.floor(Math.random()*32), body, length:van ? 34 : bodies[body].length
+        look:Math.floor(Math.random()*32), body, length:(van ? 38 : bodies[body].length)*carSize
       });
       locate(vehicle);
       Object.assign(vehicle,{lastX:vehicle.x,lastY:vehicle.y,drawX:vehicle.x,drawY:vehicle.y});
@@ -86,8 +86,8 @@ function createTraffic(navigator, stops) {
         const rx = x-vehicle.x, ry = y-vehicle.y;
         const ahead = rx*vehicle.forwardX+ry*vehicle.forwardY;
         const across = Math.abs(ry*vehicle.forwardX-rx*vehicle.forwardY);
-        if (ahead>0 && ahead<room && across<11) target = Math.min(target,vehicle.cruise*Math.max(0,(ahead-34)/(room-34)));
-        return ahead>0 && ahead<60 && across<11;
+        if (ahead>0 && ahead<room && across<9) target = Math.min(target,vehicle.cruise*Math.max(0,(ahead-27)/(room-27)));
+        return ahead>0 && ahead<60 && across<9;
       };
       const blocked = !vehicle.yielding && follow(car.x,car.y,110);
       // After a short stand-off, fade and squeeze past instead of blocking the road.
@@ -116,10 +116,10 @@ function createTraffic(navigator, stops) {
       // Two circles along each body are enough at this scale.
       const reachB = vehicle.length*0.26, sin = Math.sin(car.angle), cos = Math.cos(car.angle);
       let deepest = 0, nx = 0, ny = 0;
-      const reachA = (car.model?.length ?? 27)*0.24;
+      const reachA = (car.model?.length ?? 27)*carSize*0.24;
       for (const a of [-reachA,reachA]) for (const b of [-reachB,reachB]) {
         const px = car.x+sin*a-vehicle.x-vehicle.forwardX*b, py = car.y-cos*a-vehicle.y-vehicle.forwardY*b;
-        const d = Math.hypot(px,py) || 1, depth = 15-d;
+        const d = Math.hypot(px,py) || 1, depth = 9.2-d;
         if (depth>deepest) { deepest = depth; nx = px/d; ny = py/d; }
       }
       if (deepest) {
@@ -137,7 +137,7 @@ function createTraffic(navigator, stops) {
           if (closing>3) vehicle.stun = 1.6;
           events.hit = Math.max(events.hit,closing);
         }
-      } else if (!vehicle.passed && gap<27 && Math.hypot(car.vx,car.vy)>15) {
+      } else if (!vehicle.passed && gap<20 && Math.hypot(car.vx,car.vy)>15) {
         vehicle.passed = true;
         events.near++;
       }
@@ -166,13 +166,14 @@ function createTraffic(navigator, stops) {
       ctx.save();
       ctx.translate(vehicle.drawX,vehicle.drawY);
       ctx.rotate(vehicle.angle+vehicle.spin);
+      ctx.scale(carSize,carSize);
       ctx.globalAlpha = vehicle.alpha*0.42;
       ctx.fillStyle = "#141a33";
       ctx.beginPath();
-      ctx.roundRect(-7.4,-vehicle.length/2+1.5,16.5,vehicle.length,4);
+      ctx.roundRect(-7.4,-vehicle.length/carSize/2+1.5,16.5,vehicle.length/carSize,4);
       ctx.fill();
       ctx.globalAlpha = vehicle.alpha;
-      if (vehicle.van) ctx.drawImage(looks.vans[vehicle.look%looks.vans.length],-8.8,-17,17.6,34);
+      if (vehicle.van) ctx.drawImage(looks.vans[vehicle.look%looks.vans.length],-9.8,-19,19.6,38);
       else {
         const {tall} = bodies[vehicle.body];
         ctx.drawImage(looks.cars[vehicle.look%looks.cars.length][vehicle.body],-9,-tall/2,18,tall);

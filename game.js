@@ -27,14 +27,15 @@ const car = {}, camera = {}, previous = {};
 const view = {x:0, y:0, w:1, h:1, zoom:1};
 let mode = "title", exploringMap = false, dirty = true;
 let throttle = 0, braking = false, showBounds = false, boundaryPath, boundaryLayer;
-let painter, sprite, exhibit, streak = 0, trialAlong = 0, knock = 0, driven = 0, region = "";
+let tryout = null;  // The look on a test drive, the seconds left and where to return.
+let painter, sprite, exhibit, exhibitLength = 27, streak = 0, trialAlong = 0, knock = 0, driven = 0, region = "";
 let detail = 1, pixelCap = 1600, ticks = 0, steered = -9;
 const handheld = matchMedia("(pointer:coarse)");
 
 // Tyre marks are short world-space segments. Powder is a pool of soft sprites.
 const marks = Array.from({length:3000}, () => ({}));
 const powder = Array.from({length:360}, () => ({life:0}));
-const wheels = [{x:-4.3,y:8},{x:4.3,y:8},{x:-4.3,y:-7.5},{x:4.3,y:-7.5}];
+const wheels = [[-6,9],[6,9],[-6,-8.5],[6,-8.5]].map(([x,y]) => ({x:x*carSize,y:y*carSize}));
 let mark = 0, flake = 0, exhaust = 0;
 
 let photo = null;  // A free camera position while taking a picture.
@@ -67,9 +68,10 @@ const ui = createInterface({
   sound:name => sound.play(name),
   wake:() => sound.start(),
   changed() { if (ui.tab==="garage") learn("garage"); keys.clear(); touchDrive.clear(); dirty = true; },
-  repaint, preferences, start, dropPost,
-  portrait(model) {
-    const paint = paints.find(item => item.id===profile.state.paint) ?? paints[0];
+  repaint, preferences, start, dropPost, tryCar, endTry,
+  trying:() => tryout?.look,
+  portrait(model,paintId) {
+    const paint = paints.find(item => item.id===paintId) ?? paints[0];
     return painter?.paint(model,paint.color,"none",2) ?? "";
   },
   photo() {
@@ -89,12 +91,16 @@ const ui = createInterface({
 });
 reset();
 
+const worn = () => tryout?.look ?? profile.state;
 function repaint() {
   if (!painter) return;  // The artwork is still loading.
-  const paint = paints.find(item => item.id===profile.state.paint) ?? paints[0];
-  car.model = cars.find(item => item.id===profile.state.car) ?? cars[0];
-  sprite = painter.paint(car.model,paint.color,profile.state.extra);
-  exhibit = painter.paint(car.model,paint.color,profile.state.extra,2);
+  const model = look => cars.find(item => item.id===look.car) ?? cars[0];
+  const dress = (look,size) => painter.paint(model(look),(paints.find(item => item.id===look.paint) ?? paints[0]).color,look.extra,size);
+  const shown = ui.look ?? worn();
+  car.model = model(worn());
+  sprite = dress(worn(),1);
+  exhibit = dress(shown,2);
+  exhibitLength = model(shown).length;
   dirty = true;
 }
 function preferences(field) {
@@ -130,7 +136,7 @@ function suggest() {
     if (tipLeft<=0 || mode==="trial") { tipLeft = 0; ui.tip(null); }
     return;
   }
-  if (mode==="trial" || Math.hypot(car.vx,car.vy)<3) return;
+  if (mode==="trial" || tryout || Math.hypot(car.vx,car.vy)<3) return;
   tipWait -= dt;
   if (tipWait>0) return;
   tipWait = 28;
@@ -144,8 +150,9 @@ function suggest() {
 function start(next,id) {
   sound.start();
   if (mode==="title" && !profile.state.ready) return ui.setup(() => start(next,id));
-  const from = mode;
+  const from = tryout?.back.mode ?? mode;
   const work = () => {
+    leaveTry();
     ui.close();
     ui.hideResult();
     if (exploringMap) toggleMap();
@@ -170,6 +177,52 @@ function start(next,id) {
   if (from==="title" || next==="trial" || from==="trial") ui.fade(work);
   else work();
 }
+
+// Half a minute with any car, paint and load, bought or not. Nothing is earned, saved or lost.
+function tryCar(look) {
+  sound.start();
+  if (mode==="title" && !profile.state.ready) return ui.setup(() => tryCar(look));
+  ui.fade(() => {
+    leaveTry();
+    ui.close();
+    ui.hideResult();
+    if (exploringMap) toggleMap();
+    if (mode === "trial") { trials.end(); mode = "free"; }
+    tryout = {look, left:30, moving:false, back:{mode,x:car.x,y:car.y,angle:car.angle}};
+    mode = "test";
+    post.hold(true);
+    tipLeft = 0;
+    ui.tip(null);
+    ui.flag("titled",false);
+    ui.flag("testing",true);
+    document.activeElement?.blur?.();
+    repaint();
+    reset();
+    ui.welcome(car.model.name);
+  });
+}
+function leaveTry() {
+  if (!tryout) return;
+  const {back} = tryout;
+  if (photo) setPhoto(false);
+  tryout = null;
+  mode = back.mode;
+  post.hold(false);
+  ui.flag("testing",false);
+  ui.flag("titled",mode==="title");
+  repaint();
+  reset(back.x,back.y,back.angle);
+}
+// Back to the garage with the same look on the stand, ready to buy.
+function endTry() {
+  ui.fade(() => {
+    if (!tryout) return;
+    const {look} = tryout;
+    leaveTry();
+    ui.open("garage",look);
+  });
+}
+
 function takeParcel() {
   mode = "post";
   learn("parcel");
@@ -186,7 +239,7 @@ function dropPost() {
 
 const mapButton = document.querySelector("#map");
 function toggleMap() {
-  if (mode === "title" || photo || ui.resulting) return;
+  if (mode === "title" || tryout || photo || ui.resulting) return;
   ui.close();
   exploringMap = !exploringMap;
   learn("map");
@@ -342,6 +395,7 @@ addEventListener("keydown", e => {
     list.at(at<0 ? Math.min(step,0) : (at+step)%list.length)?.focus();
     return;
   }
+  if (e.code === "KeyG" && tryout) return endTry();
   if (e.code === "KeyG") ui.tab === "garage" ? ui.close() : exploringMap || ui.resulting || ui.open("garage");
   if (e.code === "KeyT") ui.tab === "runs" ? ui.close() : exploringMap || ui.resulting || ui.open("runs");
   if (e.code === "KeyM" && !ui.paneled && !ui.resulting) toggleMap();
@@ -349,7 +403,7 @@ addEventListener("keydown", e => {
   if (e.code === "KeyB") { showBounds = !showBounds; dirty = true; ui.refresh(); }
   if (e.code === "KeyN") nextTime();
   if (menus) return;
-  if (e.code === "KeyP" && mode !== "trial") post.job ? dropPost() : takeParcel();
+  if (e.code === "KeyP" && mode !== "trial" && !tryout) post.job ? dropPost() : takeParcel();
   if (e.code === "KeyH") sound.play("horn");
   keys.add(e.code);
 });
@@ -374,7 +428,7 @@ function readGamepad() {
   pad.slide = source.buttons[0].pressed || source.buttons[5].pressed;
   for (const [index,action] of [[9,() => photo ? setPhoto(false) : ui.node("menu").click()],
     [1,() => (photo || exploringMap || ui.paneled || ui.resulting || ui.settingUp) && dispatchEvent(new KeyboardEvent("keydown",{code:"Escape"}))],
-    [8,toggleMap],[3,recover],[2,() => mode!=="trial" && !paused() && (post.job ? dropPost() : takeParcel())]]) {
+    [8,toggleMap],[3,recover],[2,() => mode!=="trial" && !tryout && !paused() && (post.job ? dropPost() : takeParcel())]]) {
     const down = source.buttons[index].pressed;
     if (down && !pad.held.has(index)) action();
     down ? pad.held.add(index) : pad.held.delete(index);
@@ -418,7 +472,7 @@ function assist(turn,pedal,slide) {
   });
   if (help.spin) {
     car.angle += help.spin;
-    if (ticks%2===0) puff(car.x-Math.sin(car.angle)*9,car.y+Math.cos(car.angle)*9,(Math.random()-0.5)*50,(Math.random()-0.5)*50,0.7,3);
+    if (ticks%2===0) puff(car.x-Math.sin(car.angle)*5,car.y+Math.cos(car.angle)*5,(Math.random()-0.5)*32,(Math.random()-0.5)*32,0.7,2);
   }
   if (touch && !going) {
     // Letting go rolls to a gentle stop along the road.
@@ -473,7 +527,7 @@ function step() {
     knock = 0.45;
     camera.shake = Math.min(7,bump*0.7);
     sound.play("hit",bump);
-    for (let i=0; i<26; i++) puff(car.x+(Math.random()-0.5)*20,car.y+(Math.random()-0.5)*20,(Math.random()-0.5)*110,(Math.random()-0.5)*110,0.5+Math.random()*0.5,2+Math.random()*4);
+    for (let i=0; i<26; i++) puff(car.x+(Math.random()-0.5)*12,car.y+(Math.random()-0.5)*12,(Math.random()-0.5)*80,(Math.random()-0.5)*80,0.5+Math.random()*0.5,1.4+Math.random()*2.6);
     if (post.job) post.damage(bump*2.2*car.model.care);
     const lost = bump>4.5 ? style.lose() : 0;
     if (lost>300) { ui.toast("Chain lost",true); sound.play("lose"); }
@@ -488,7 +542,11 @@ function step() {
   if (banked) bankChain(banked);
 
   if (mode === "trial") stepTrial(pedal);
-  else {
+  else if (tryout) {
+    tryout.moving ||= pace>0.5;
+    if (tryout.moving) tryout.left -= dt;
+    if (tryout.left<=0) endTry();
+  } else {
     stepPost();
     const found = lanterns.step(car,dt);
     if (found) {
@@ -513,6 +571,7 @@ function step() {
 
 function bankChain(points) {
   if (points<200) return;
+  if (tryout) { ui.toast(`Chain *${points.toLocaleString("en")}*`); return sound.play("bank"); }
   post.style(points);
   const kroner = mode==="trial" ? 0 : profile.earn(Math.min(150,points/90));
   const best = points>profile.state.bestDrift;
@@ -574,7 +633,7 @@ function leaveTraces(s,c,forward,pace,pedal) {
     p.size += p.grow*dt;
   }
   if (!car.model.electric && Math.abs(forward)<8 && ++exhaust%7===0) {
-    puff(car.x-s*13+c*3,car.y+c*13+s*3,4-s*14+Math.random()*6,c*14-4,0.8,2,8);
+    puff(car.x-s*7.5+c*1.7,car.y+c*7.5+s*1.7,3-s*9+Math.random()*4,c*9-3,0.8,1.2,5);
   }
   wheels.forEach((wheel,i) => {
     const x = car.x+c*wheel.x-s*wheel.y, y = car.y+s*wheel.x+c*wheel.y;
@@ -584,7 +643,7 @@ function leaveTraces(s,c,forward,pace,pedal) {
     if (!wanted) { wheel.last = null; return; }
     if (last) {
       const gap = Math.hypot(x-last.x,y-last.y);
-      if (gap<3.4) return;
+      if (gap<2.8) return;
       if (gap<40) Object.assign(marks[mark++%marks.length],{ax:last.x,ay:last.y,bx:x,by:y,heavy:car.sliding || (braking && pace>5),snow:car.snow>0.35});
     }
     wheel.last = {x,y};
@@ -598,7 +657,7 @@ function leaveTraces(s,c,forward,pace,pedal) {
     const throwOut = (car.sliding ? 12 : 7)+Math.random()*18;
     puff(car.x+c*wheel.x-s*wheel.y,car.y+s*wheel.x+c*wheel.y,
       car.vx*(1.2+Math.random()*1.4)+c*out*throwOut*(1+car.snow),car.vy*(1.2+Math.random()*1.4)+s*out*throwOut*(1+car.snow),
-      0.4+Math.random()*0.6,1.3+Math.random()*2.3+car.snow*1.2,8+car.snow*6);
+      0.4+Math.random()*0.6,0.9+Math.random()*1.5+car.snow*0.8,5.5+car.snow*4);
   }
 }
 
@@ -907,7 +966,7 @@ function drawMarks() {
     layer.lineTo(item.bx,item.by);
   }
   ctx.lineCap = "round";
-  for (const [i,color,width] of [[0,"#e8effc30",1.5],[1,"#0e142273",2.1],[2,"#6574a07a",2.4]]) {
+  for (const [i,color,width] of [[0,"#e8effc30",0.95],[1,"#0e142273",1.3],[2,"#6574a07a",1.5]]) {
     ctx.strokeStyle = color;
     ctx.lineWidth = width;
     ctx.stroke(layers[i]);
@@ -920,8 +979,9 @@ function drawCar(x,y,angle,shadow=true) {
   // The painted sun sits to the left, so shadows fall right and down.
   if (shadow) {
     ctx.save();
-    ctx.translate(2.2,2.6);
+    ctx.translate(1.3,1.5);
     ctx.rotate(angle);
+    ctx.scale(carSize,carSize);
     ctx.fillStyle = "#171b3b85";
     ctx.beginPath();
     ctx.roundRect(-7.4,1-car.model.length/2,14.8,car.model.length-1,4);
@@ -931,6 +991,7 @@ function drawCar(x,y,angle,shadow=true) {
   // A touch of body roll sells the weight without leaving the top-down view.
   const roll = clamp((car.yawRate ?? 0)*Math.hypot(car.vx,car.vy)*0.018,-0.9,0.9);
   ctx.rotate(angle);
+  ctx.scale(carSize,carSize);
   ctx.translate(-roll,0);
   ctx.drawImage(sprite,-9,-car.model.tall/2,18,car.model.tall);
   ctx.restore();
@@ -939,10 +1000,10 @@ function drawCar(x,y,angle,shadow=true) {
 function carGlow(item,x,y,angle,length,brakes) {
   const s = Math.sin(angle), c = Math.cos(angle), {lights} = atmosphere, shown = item.alpha ?? 1;
   for (const side of [-1,1]) {
-    const rx = x+c*side*5-s*(length/2-1.5), ry = y+s*side*5+c*(length/2-1.5);
-    const fx = x+c*side*5+s*(length/2-2), fy = y+s*side*5-c*(length/2-2);
-    if (lights>0.05 || brakes) atmosphere.glint(ctx,"red",rx,ry,brakes ? 11 : 6.5,(brakes ? 0.95 : 0.7*lights)*shown);
-    if (lights>0.05) atmosphere.glint(ctx,"white",fx,fy,8,lights*0.85*shown);
+    const rx = x+c*side*3-s*(length/2-0.8), ry = y+s*side*3+c*(length/2-0.8);
+    const fx = x+c*side*3+s*(length/2-1.1), fy = y+s*side*3-c*(length/2-1.1);
+    if (lights>0.05 || brakes) atmosphere.glint(ctx,"red",rx,ry,brakes ? 7 : 4,(brakes ? 0.95 : 0.7*lights)*shown);
+    if (lights>0.05) atmosphere.glint(ctx,"white",fx,fy,5,lights*0.85*shown);
   }
 }
 
@@ -954,12 +1015,12 @@ function render(blend) {
   const cy = previous.y + (car.y-previous.y)*blend;
   const angle = previous.angle + (car.angle-previous.angle)*blend;
   const seconds = atmosphere.seconds, title = mode==="title";
-  let zoom = Math.max(Math.min(w,h)/420,Math.max(w,h)/765)/(1+camera.speed*0.004);
-  if (handheld.matches && !title) zoom *= 0.86;  // Show more of the road on a small screen.
+  let zoom = 1.4*Math.max(Math.min(w,h)/420,Math.max(w,h)/765)/(1+camera.speed*0.004);
+  if (handheld.matches && !title) zoom *= 0.95;  // Show more of the road on a small screen.
   let focusX = cx, focusY = cy;
   if (title) {
     // Drift over the old town and the fjord behind the title.
-    zoom *= 0.92;
+    zoom *= 0.92/1.4;
     focusX = (905+118*Math.sin(seconds*0.045))*scale;
     focusY = (512+58*Math.sin(seconds*0.071+0.8))*scale;
   } else if (photo) {
@@ -1002,9 +1063,9 @@ function render(blend) {
 
   sources.length = 0;
   if (!title) {
-    sources.push({x:cx,y:cy,size:62,power:0.42},{x:cx+Math.sin(angle)*11,y:cy-Math.cos(angle)*11,angle,size:270,power:1});
+    sources.push({x:cx,y:cy,size:40,power:0.42},{x:cx+Math.sin(angle)*3,y:cy-Math.cos(angle)*3,angle,size:195,power:1});
     for (const item of traffic.active) {
-      sources.push({x:item.drawX+item.forwardX*item.length*0.42,y:item.drawY+item.forwardY*item.length*0.42,angle:item.angle+item.spin,size:185,power:0.8*item.alpha});
+      sources.push({x:item.drawX+item.forwardX*2,y:item.drawY+item.forwardY*2,angle:item.angle+item.spin,size:135,power:0.8*item.alpha});
     }
   }
   for (const item of lanterns.items) {
@@ -1025,12 +1086,12 @@ function render(blend) {
   }
   if (!title) {
     for (const item of traffic.active) carGlow(item,item.drawX,item.drawY,item.angle+item.spin,item.length,item.braking && item.speed>4);
-    carGlow(car,cx,cy,angle,car.model.length,braking);
-    if (profile.state.extra==="tree" && lights>0.1) {
+    carGlow(car,cx,cy,angle,car.model.length*carSize,braking);
+    if (worn().extra==="tree" && lights>0.1) {
       for (let i=0; i<9; i++) {
-        const along = 9-i*1.8, across = Math.sin(i*2.4)*(3.4-i*0.32);
+        const along = (9-i*1.8)*carSize, across = Math.sin(i*2.4)*(3.4-i*0.32)*carSize;
         atmosphere.glint(ctx,i%3 ? "gold" : i%2 ? "red" : "cyan",cx+Math.cos(angle)*across-Math.sin(angle)*along,
-          cy+Math.sin(angle)*across+Math.cos(angle)*along,2.6,lights*(0.5+0.5*Math.sin(seconds*3+i*1.9)));
+          cy+Math.sin(angle)*across+Math.cos(angle)*along,1.7,lights*(0.5+0.5*Math.sin(seconds*3+i*1.9)));
       }
     }
   }
@@ -1040,7 +1101,7 @@ function render(blend) {
     drawGuide(post.job.route,post.job.along ?? 0,"#ffcf7f");
   }
   // Show which way the car will go while the thumb points somewhere.
-  if (touchDrive.wish!==null && helper.line && mode==="free" && !photo) drawGuide(helper.line,helper.along,"#fff");
+  if (touchDrive.wish!==null && helper.line && (mode==="free" || tryout) && !photo) drawGuide(helper.line,helper.along,"#fff");
   if (mode==="trial" && !trials.finished && !photo) {
     trials.draw(ctx,seconds);
     drawGuide(trials.event.line,trialAlong,"#8bffea");
@@ -1068,7 +1129,7 @@ function updateReadouts() {
   ui.node("hold").classList.toggle("gone",driven>90 || touchDrive.held);
 
   const {job} = post, trial = mode==="trial";
-  taskPanel.hidden = !job && !trial;
+  taskPanel.hidden = !job && !trial && !tryout;
   taskPanel.classList.toggle("run",trial);
   if (job) {
     const left = job.limit-job.elapsed;
@@ -1083,6 +1144,12 @@ function updateReadouts() {
     ui.text("task-main",trials.format(trials.ticks));
     ui.text("task-note",trials.ticks ? `Gate ${trials.progress}` : best ? `Best ${trials.format(best)}` : handheld.matches ? "Hold to go" : "Drive to go");
     taskBar.style.transform = `scaleX(${clamp(trialAlong/trials.event.line.length,0,1).toFixed(3)})`;
+  }
+  if (tryout) {
+    taskPanel.classList.remove("late");
+    ui.text("task-main",`${Math.max(0,Math.ceil(tryout.left))} s`);
+    ui.text("task-note",tryout.moving ? "Test drive" : handheld.matches ? "Hold to go" : "Drive to go");
+    taskBar.style.transform = `scaleX(${clamp(tryout.left/30,0,1).toFixed(3)})`;
   }
   chainPanel.hidden = style.points<60;
   if (!chainPanel.hidden) {
@@ -1141,7 +1208,7 @@ function frame(now) {
     }
   }
   ui.flag("paused",paused());
-  if (ui.paneled) ui.drawShowroom(exhibit,car.model.length,now/1000);
+  if (ui.paneled) ui.drawShowroom(exhibit,exhibitLength,now/1000);
   sound.update(car,throttle,paused(),atmosphere);
   dirty = false;
 }
@@ -1149,6 +1216,7 @@ Promise.all([overview,...Object.values(art).flatMap(({car,body}) => [car,body])]
   painter = createPainter(art);
   traffic.setLooks(painter);
   repaint();
+  ui.refresh();
   last = performance.now();
   requestAnimationFrame(frame);
 }).catch(() => { document.querySelector("#title p").textContent = "The artwork could not be loaded. Keep the assets folder beside this page."; });

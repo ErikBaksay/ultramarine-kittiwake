@@ -123,6 +123,7 @@ function createTrials(paths) {
     ctx.save();
     ctx.translate(sample(frame),sample(frame+1));
     ctx.rotate(sample(frame+2));
+    ctx.scale(carSize,carSize);
     ctx.globalAlpha = 0.4;
     const tall = 18*sprite.height/sprite.width;
     ctx.drawImage(sprite,-9,-tall/2,18,tall);
