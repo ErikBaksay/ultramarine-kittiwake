@@ -7,7 +7,7 @@ const profile = (() => {
     kroner:0, deliveries:0, streak:0, bestDrift:0,
     lanterns:[], medals:{},
     car:"coupe", cars:["coupe"], paint:"ember", paints:["ember"], extra:"none", extras:["none"],
-    sound:true, music:true, time:"auto", help:true
+    sound:true, music:true, time:"auto", help:true, picture:"auto", ready:false, tips:[]
   };
   try {
     const saved = JSON.parse(localStorage.getItem(key)) ?? {};

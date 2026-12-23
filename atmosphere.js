@@ -34,8 +34,9 @@ function createAtmosphere(paths, worldWidth, worldHeight) {
     seconds += dt;
     if (setting === "auto") time = (time+dt/cycle)%1;
     else {
-      const gap = ((fixed[setting]-time)%1+1)%1;
-      time = (time+Math.min(gap,dt*0.12))%1;
+      // Take the short way round, so a chosen light arrives within a couple of seconds.
+      const gap = ((fixed[setting]-time)%1+1.5)%1-0.5;
+      time = (time+clamp(gap,-dt*0.2,dt*0.2)+1)%1;
     }
     blendMood();
     snowfall = smooth(0.5+0.75*Math.sin(seconds/43+2.6)+0.4*Math.sin(seconds/17));

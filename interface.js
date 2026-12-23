@@ -54,15 +54,75 @@ function createInterface(actions) {
   };
   const medal = place => el("i",{className:"medal "+(place ?? "")});
   const heading = value => el("h3",{textContent:value});
-  const segments = (options,current,choose) => {
+  const segments = (options,current,choose,after=refresh) => {
     const node = el("div",{className:"segments"});
     for (const [value,label] of options) {
-      const button = el("button",{textContent:label,onclick:() => { actions.tap(); choose(value); refresh(); }});
+      const button = el("button",{textContent:label,onclick:() => { actions.tap(); choose(value); after(); }});
       button.setAttribute("aria-pressed",String(value===current));
       node.append(button);
     }
     return node;
   };
+
+  // The choices that matter most, each with a line on what the current one does.
+  const onOff = [[true,"On"],[false,"Off"]];
+  const change = field => value => { state[field] = value; profile.save(); actions.preferences(field); };
+  const main = {
+    time:["Light",[["auto","Changing"],["golden","Golden"],["dusk","Dusk"],["night","Night"]],{
+      auto:"A full day and night passes as you drive.", golden:"Always low, warm sun.",
+      dusk:"Always blue evening with lit windows.", night:"Always dark, with headlights and northern lights."}],
+    help:["Driving",[[true,"Easy"],[false,"Full control"]],{
+      true:"The car follows the road and slows for bends. You steer whenever you like.",
+      false:"You steer, brake and slide by yourself."}],
+    picture:["Graphics",[["auto","Automatic"],["sharp","Sharpest"],["smooth","Smoothest"]],{
+      auto:"Adjusts itself to this device.", sharp:"Finest detail. Best on a fast device.",
+      smooth:"Less detail and snow. Best if driving stutters, or to save battery."}]
+  };
+  const option = (field,after) => {
+    const [name,options,notes] = main[field];
+    return [heading(name),segments(options,state[field],change(field),after),el("p",{textContent:notes[state[field]]})];
+  };
+  const chosen = field => main[field][1].find(([value]) => value===state[field])[1];
+  const touchOnly = matchMedia("(pointer:coarse)");
+
+  let setupDone = null;
+  function setup(done) {
+    setupDone = done;
+    panel.hidden = true;
+    flag("paneled",true);
+    $("setup").hidden = false;
+    fillSetup();
+    $("setup-go").focus({preventScroll:true});
+  }
+  function fillSetup() {
+    const box = $("setup-options"), active = [...box.querySelectorAll("button")].indexOf(document.activeElement);
+    // Touch always drives the easy way, so there is nothing to choose.
+    box.replaceChildren(...["time",...(touchOnly.matches ? [] : ["help"]),"picture"].flatMap(field => option(field,fillSetup)));
+    if (active>=0) box.querySelectorAll("button")[active].focus({preventScroll:true});
+  }
+  function closeSetup() {
+    $("setup").hidden = true;
+    flag("paneled",false);
+  }
+  $("setup-go").onclick = () => {
+    actions.tap();
+    state.ready = true;
+    profile.save();
+    closeSetup();
+    setupDone();
+  };
+
+  // One small suggestion at a time, with a button that does what it says.
+  const tipBox = $("tip"), [tipAction,tipClose] = tipBox.querySelectorAll("button");
+  function tip(item) {
+    tipBox.hidden = !item;
+    if (!item) return;
+    tipBox.querySelector("b").textContent = item.title;
+    tipBox.querySelector("span").textContent = item.text;
+    tipAction.replaceChildren(item.label,...(touchOnly.matches || !item.key ? [] : [el("kbd",{textContent:item.key})]));
+    tipAction.onclick = () => { tipAction.blur(); tipBox.hidden = true; actions.tap(); item.action(); };
+  }
+  tipClose.onclick = () => { tipClose.blur(); tipBox.hidden = true; };
 
   const pages = {
     drive() {
@@ -75,7 +135,9 @@ function createInterface(actions) {
         job ? row("Hand back the parcel",`For ${job.stop.name}`,"P",() => { actions.dropPost(); close(); })
           : row("Take a parcel","Follow the gold arrows and stop in the ring","P",() => actions.start("post")),
         mode === "title" ? "" : row("Photo mode","Free camera, zoom and time of day","C",actions.photo),
-        row("Timed runs","Five roads, a ghost and three medals each","T",() => open("runs"))
+        row("Timed runs","Five roads, a ghost and three medals each","T",() => open("runs")),
+        row("Garage","Cars, paint and roof extras","G",() => open("garage")),
+        row("Settings",`${chosen("time")} light, ${chosen("picture").toLowerCase()} graphics, ${state.help ? "easy driving" : "full control"}`,"",() => open("settings"))
       );
       if (mode !== "title") list.push(row("Title screen","Progress is saved as you go","",actions.quit));
       const medals = Object.values(state.medals).length;
@@ -142,21 +204,17 @@ function createInterface(actions) {
         heading("Roof"),swatches(extras,state.extras,state.extra,pick("extra","extras"))];
     },
     settings() {
-      const onOff = [[true,"On"],[false,"Off"]];
-      const change = field => value => { state[field] = value; profile.save(); actions.preferences(); };
       const rows = [
-        heading("Time of day"),
-        segments([["auto","Passing"],["golden","Golden"],["dusk","Dusk"],["night","Night"]],state.time,change("time")),
-        heading("Driving help"),segments(onOff,state.help,change("help")),
-        el("p",{textContent:"Follows the road, slows for bends and passes other cars. Always on when you drive by touch."}),
+        ...option("time"),...option("help"),touchOnly.matches ? el("p",{textContent:"Driving by touch is always easy."}) : "",...option("picture"),
         heading("Sound"),segments(onOff,state.sound,change("sound")),
         heading("Music"),segments(onOff,state.music,change("music")),
         heading("Show driving limits"),segments(onOff,actions.bounds(),actions.setBounds),
+        row("Show the tips again","Short suggestions while you drive","",() => { state.tips = []; profile.save(); close(); toast("Tips are back"); }),
         heading("Controls")
-      ];
+      ].filter(Boolean);
       const list = el("dl");
       for (const [name,value] of [["Touch","Hold to drive, drag to turn off"],["Drive","W A S D or arrows"],["Slide","Hold Space and steer"],["Horn","H"],["Back on the road","R"],
-        ["Parcel","P"],["Timed runs","T"],["Garage","G"],["Map","M"],["Time of day","N"],["Photo mode","C"],["Driving limits","B"],
+        ["Parcel","P"],["Timed runs","T"],["Garage","G"],["Map","M"],["Change the light","N"],["Photo mode","C"],["Driving limits","B"],
         ["Gamepad","Triggers, left stick, A to slide"]]) list.append(el("dt",{textContent:name}),el("dd",{textContent:value}));
       return [...rows,list];
     }
@@ -255,9 +313,10 @@ function createInterface(actions) {
   }
 
   return {
-    text, flag, toast, welcome, open, close, refresh, result, fade, drawShowroom, node:$,
+    text, flag, setup, closeSetup, tip, toast, welcome, open, close, refresh, result, fade, drawShowroom, node:$,
     hideResult() { $("result").hidden = true; },
     get paneled() { return !panel.hidden; },
+    get settingUp() { return !$("setup").hidden; },
     get tab() { return panel.hidden ? null : tab; },
     get resulting() { return !$("result").hidden; }
   };

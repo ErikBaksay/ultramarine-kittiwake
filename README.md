@@ -9,7 +9,7 @@ Open [index.html](index.html) directly in a modern browser. Keep the script, sty
 Flatpak and Snap browsers usually cannot read the neighbouring files when a page is opened directly. For those, run `python3 -m http.server 8090 --bind 127.0.0.1` in this folder and open [localhost:8090](http://localhost:8090/).
 
 - **Free drive.** Explore over seventy connected roads while the evening passes from golden hour to a night of northern lights and back.
-- **Post run.** Follow the gold arrows and stop in the ring. Arrive on time with the parcel intact to build a streak.
+- **Deliver parcels.** Follow the gold arrows and stop in the ring. Arrive on time with the parcel intact to build a streak.
 - **Timed runs.** Five routes with gates, splits, a best-run ghost and three medals each. The clock starts when you set off.
 - **Slides and close passes.** Chain them for a growing multiplier. A hard knock loses the chain.
 - **Lanterns.** Thirty wait beside the smaller roads. Light them all for the Aurora paint.
@@ -26,11 +26,13 @@ Flatpak and Snap browsers usually cannot read the neighbouring files when a page
 | Timed runs, garage | T, G | |
 | Photo mode | C | |
 | Move, zoom and leave photo mode | WASD, Q and E, Esc | Left stick, triggers, B |
-| Time of day, horn, driving limits | N, H, B | |
+| Light, horn, driving limits | N, H, B | Tap the clock for light |
 
 On a phone, hold one thumb anywhere to drive and let go to stop. The car follows the road, slows for bends, slides and passes other cars by itself. Drag towards a side road to take it, or pull back to turn round. Parcels and timed runs follow their own route.
 
-**Driving help** gives keyboards and gamepads the same road following while you are not steering. Turn it off in Settings to drive everything yourself.
+**Driving help** gives keyboards and gamepads the same road following while you are not steering. Choose Full control in Settings to drive everything yourself.
+
+The first start asks for light, driving and graphics, with sensible choices already made. A few short tips then point out the rest while you drive. Everything can be changed later under Menu, Settings.
 
 The finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowy shoulders progressively reduce grip, while bridges have firmer edges. All sound and music is synthesised in the browser.
 

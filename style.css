@@ -36,10 +36,13 @@ button:disabled { opacity:.5; cursor:default }
 
 /* Driving display */
 #hud { text-shadow:var(--shade); transition:opacity .4s }
-.titled #hud, .mapping #hud > :not(header), .photo #hud, .paused #stick { opacity:0; visibility:hidden }
+.titled #hud, .mapping #hud > :not(header), .photo #hud, .paused #stick, .paused #tip { opacity:0; visibility:hidden }
 header { display:flex; justify-content:space-between; align-items:flex-start; padding:var(--top) var(--right) 0 var(--left) }
 #place { font-size:clamp(20px,2.1vw,30px); font-weight:700; letter-spacing:-.025em; line-height:1.05 }
-#sky { margin-top:5px; color:var(--muted); font-variant-numeric:tabular-nums }
+#light { display:flex; align-items:center; gap:7px; min-height:32px; margin-top:8px; padding:0 11px 0 8px; border-radius:16px; font-size:13px; font-weight:600; font-variant-numeric:tabular-nums; pointer-events:auto; text-shadow:none; position:relative }
+#light::after { content:""; position:absolute; inset:-6px }
+#light svg { width:16px; fill:var(--gold) } #light circle { fill:none; stroke:var(--gold); stroke-width:1.6 }
+.mapping #light { visibility:hidden }
 nav { display:flex; gap:6px; pointer-events:auto; text-shadow:none }
 #task {
   position:absolute; top:var(--top); left:50%; transform:translateX(-50%); min-width:230px; text-align:center;
@@ -79,6 +82,22 @@ nav { display:flex; gap:6px; pointer-events:auto; text-shadow:none }
 #keys { position:absolute; left:50%; bottom:var(--bottom); transform:translateX(-50%); white-space:nowrap; font-size:13px; transition:opacity 1s; word-spacing:1px }
 #keys.gone { opacity:0 }
 kbd { font:inherit; font-weight:700; padding:3px 7px; margin:0 3px 0 13px; border-radius:6px; background:var(--glass); text-shadow:none }
+
+#tip { position:absolute; left:50%; bottom:calc(var(--bottom) + 52px); transform:translateX(-50%); display:flex; align-items:center; gap:8px; width:max-content; max-width:min(560px,94vw); padding:10px 8px 10px 17px; border-radius:14px; background:#0c1829ee; pointer-events:auto; text-shadow:none; animation:toast .4s both; animation-name:tip }
+@keyframes tip { from { opacity:0; transform:translate(-50%,10px) } }
+#tip p { margin-right:8px } #tip b { display:block; font-size:16px; line-height:1.25 } #tip span { color:var(--muted) }
+#tip button { flex:none; white-space:nowrap } #tip button:last-child { background:none; border-color:transparent; padding:0; min-width:40px }
+#tip button:nth-of-type(1) { border-color:var(--gold) } #tip kbd { margin:0 0 0 9px; background:#ffffff1f }
+
+/* First start */
+body:has(#setup:not([hidden])) #title { opacity:0 }
+#setup { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); width:min(480px,94vw); max-height:94dvh; overflow-y:auto; padding:26px 26px 20px; border-radius:20px; background:#0a1526e8; box-shadow:0 24px 90px #040a18b0; animation:result .4s both }
+#setup h2 { font-size:28px; font-weight:780; letter-spacing:-.03em; line-height:1.1 }
+#setup h3 { font-size:17px; font-weight:700; margin:20px 0 8px }
+#setup p { margin-top:7px; color:var(--muted); min-height:2.8em }
+#setup-go { width:100%; min-height:52px; margin-top:14px; font-size:17px; background:var(--ember); border-color:#ff9a68; color:#1c0a02; font-weight:750 }
+#setup-go:hover:not(:disabled) { background:#ff8148 }
+#setup > p { text-align:center; min-height:0; margin-top:12px; font-size:13px }
 
 /* Title */
 #title { position:absolute; left:max(var(--left),5vw); bottom:max(var(--bottom),7vh); max-width:min(620px,88vw); text-shadow:var(--shade); transition:opacity .4s,transform .5s }
@@ -157,7 +176,7 @@ dt { color:var(--muted) } dd { font-weight:650; font-variant-numeric:tabular-num
 @media (pointer:coarse),(max-width:680px) {
   nav button { padding:0 11px; font-size:13px }
   #keys, #photo-bar span { display:none }
-  #corner { left:var(--left); top:calc(var(--top) + 58px); bottom:auto }
+  #corner { left:var(--left); top:calc(var(--top) + 72px); bottom:auto }
   #minimap { width:86px }
   #purse { flex-direction:column; gap:1px; align-items:center; font-size:12.5px; margin-top:6px }
   #readout { top:calc(var(--top) + 56px); bottom:auto; width:94px }
@@ -175,10 +194,15 @@ dt { color:var(--muted) } dd { font-weight:650; font-variant-numeric:tabular-num
   #hold b { font-size:23px; font-weight:750; letter-spacing:-.02em }
   #hold span { font-size:14px; color:#dce6f5 }
   #hold.gone { opacity:0 }
+  #tip { bottom:calc(var(--bottom) + 8px); padding-left:14px }
+  #setup { padding:20px 18px 16px }
   #page { padding:18px 16px 30px }
   #tabs { padding-left:8px; padding-right:4px }
 }
 @media (orientation:landscape) and (max-height:420px) {
+  #setup { width:min(760px,94vw); padding:14px 18px }
+  #setup-options { display:grid; grid-template-rows:auto auto auto; grid-auto-flow:column; grid-auto-columns:1fr; gap:0 18px }
+  #setup h2 { font-size:22px } #setup h3 { margin-top:10px }
   #title h2 { font-size:15vh }
   #title p { margin:10px 0 14px }
   #bird { width:48px; margin-bottom:8px }

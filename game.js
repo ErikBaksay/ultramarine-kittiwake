@@ -66,7 +66,7 @@ const ui = createInterface({
   tap:() => sound.play("tap"),
   sound:name => sound.play(name),
   wake:() => sound.start(),
-  changed() { keys.clear(); touchDrive.clear(); dirty = true; },
+  changed() { if (ui.tab==="garage") learn("garage"); keys.clear(); touchDrive.clear(); dirty = true; },
   repaint, preferences, start, dropPost,
   portrait(model) {
     const paint = paints.find(item => item.id===profile.state.paint) ?? paints[0];
@@ -97,15 +97,53 @@ function repaint() {
   exhibit = painter.paint(car.model,paint.color,profile.state.extra,2);
   dirty = true;
 }
-function preferences() {
+function preferences(field) {
+  if (field === "time") learn("light");
+  if (field === "help") learn("help");
+  if (!field || field === "picture") setPicture(profile.state.picture);
   sound.setSound(profile.state.sound);
   sound.setMusic(profile.state.music);
   atmosphere.set(profile.state.time);
 }
-preferences();
+
+// Small suggestions while driving, each shown once and skipped if the player already found the feature.
+const tips = [
+  {id:"light", title:"Pick your light", text:"Golden hour, dusk, night, or let the day pass.", label:"Change light", key:"N", action:() => nextTime()},
+  {id:"help", title:"The car helps you steer", text:"It follows the road until you turn. Prefer full control?", label:"Settings", action:() => ui.open("settings"),
+    ready:() => !handheld.matches && profile.state.help},
+  {id:"parcel", title:"Want somewhere to go?", text:"Deliver a parcel and earn kroner.", label:"Take a parcel", key:"P", action:() => { if (!post.job) takeParcel(); },
+    ready:() => !post.job},
+  {id:"garage", title:"Make the car yours", text:"New cars, paint and roof extras are in the garage.", label:"Garage", key:"G", action:() => ui.open("garage"),
+    ready:() => profile.state.kroner>=100},
+  {id:"map", title:"See the whole coast", text:"Pick any road on the map to go there.", label:"Map", key:"M", action:() => toggleMap(), ready:() => !post.job},
+  {id:"photo", title:"Nice view?", text:"Photo mode stops time and frees the camera.", label:"Photo mode", key:"C", action:() => setPhoto(true)},
+  {id:"picture", title:"Sharper or smoother", text:"Graphics quality is under Settings.", label:"Settings", action:() => ui.open("settings")}
+];
+let tipWait = 14, tipLeft = 0;
+function learn(id) {
+  const {tips:known} = profile.state;
+  if (!known.includes(id)) { known.push(id); profile.save(); }
+}
+function suggest() {
+  if (tipLeft>0) {
+    tipLeft -= dt;
+    if (tipLeft<=0 || mode==="trial") { tipLeft = 0; ui.tip(null); }
+    return;
+  }
+  if (mode==="trial" || Math.hypot(car.vx,car.vy)<3) return;
+  tipWait -= dt;
+  if (tipWait>0) return;
+  tipWait = 28;
+  const item = tips.find(({id,ready}) => !profile.state.tips.includes(id) && (!ready || ready()));
+  if (!item) return;
+  learn(item.id);
+  tipLeft = 11;
+  ui.tip(item);
+}
 
 function start(next,id) {
   sound.start();
+  if (mode==="title" && !profile.state.ready) return ui.setup(() => start(next,id));
   const from = mode;
   const work = () => {
     ui.close();
@@ -134,6 +172,7 @@ function start(next,id) {
 }
 function takeParcel() {
   mode = "post";
+  learn("parcel");
   const job = post.next(car,streak);
   if (job) ui.toast(`Parcel for *${job.stop.name}*`);
 }
@@ -150,6 +189,7 @@ function toggleMap() {
   if (mode === "title" || photo || ui.resulting) return;
   ui.close();
   exploringMap = !exploringMap;
+  learn("map");
   ui.flag("mapping",exploringMap);
   ui.node("map-note").hidden = !exploringMap;
   ui.text("map-note",post.job ? "Pick a road to travel there and hand back the parcel" :
@@ -165,6 +205,7 @@ mapButton.onclick = () => { mapButton.blur(); sound.play("tap"); toggleMap(); };
 function setPhoto(on) {
   if (on && (mode==="title" || exploringMap || ui.resulting)) return;
   ui.close();
+  if (on) learn("photo");
   photo = on ? {x:view.x+view.w/2, y:view.y+view.h/2, zoom:1} : null;
   ui.flag("photo",on);
   ui.node("photo-bar").hidden = !on;
@@ -200,10 +241,11 @@ function savePhoto() {
 function nextTime() {
   profile.state.time = times[(times.indexOf(profile.state.time)+1)%times.length];
   profile.save();
-  preferences();
+  preferences("time");
   ui.refresh();
-  ui.toast({auto:"Time is passing",golden:"Golden hour",dusk:"Dusk",night:"Night"}[profile.state.time]);
+  ui.toast({auto:"The day passes again",golden:"Golden hour",dusk:"Dusk",night:"Night"}[profile.state.time]);
 }
+ui.node("light").onclick = e => { e.currentTarget.blur(); nextTime(); };
 ui.node("photo-save").onclick = savePhoto;
 ui.node("photo-time").onclick = nextTime;
 ui.node("photo-in").onclick = () => { photo.zoom = clamp(photo.zoom*1.25,0.55,2.6); };
@@ -281,15 +323,17 @@ addEventListener("keydown", e => {
     return;
   }
   if (e.code === "KeyC" && !menus) return setPhoto(true);
+  if (ui.settingUp && e.code !== "Escape" && !e.code.startsWith("Arrow")) return;
   if (e.code === "Escape") {
-    if (exploringMap) toggleMap();
+    if (ui.settingUp) { ui.closeSetup(); ui.node("choices").querySelector("button").focus({preventScroll:true}); }
+    else if (exploringMap) toggleMap();
     else if (ui.resulting) start("free");
     else if (ui.paneled) ui.close();
     else if (mode !== "title") ui.open("drive");
     return;
   }
   if (menus && (e.code === "ArrowDown" || e.code === "ArrowUp" || e.code === "ArrowLeft" || e.code === "ArrowRight")) {
-    const scope = ui.resulting ? ui.node("result") : ui.paneled ? ui.node("panel") : exploringMap ? null : ui.node("choices");
+    const scope = ui.settingUp ? ui.node("setup") : ui.resulting ? ui.node("result") : ui.paneled ? ui.node("panel") : exploringMap ? null : ui.node("choices");
     if (!scope) return;
     e.preventDefault();
     const list = [...scope.querySelectorAll("button:not(:disabled)")];
@@ -329,7 +373,7 @@ function readGamepad() {
   if (Math.abs(pad.pedal)<0.04) pad.pedal = 0;
   pad.slide = source.buttons[0].pressed || source.buttons[5].pressed;
   for (const [index,action] of [[9,() => photo ? setPhoto(false) : ui.node("menu").click()],
-    [1,() => (photo || exploringMap || ui.paneled || ui.resulting) && dispatchEvent(new KeyboardEvent("keydown",{code:"Escape"}))],
+    [1,() => (photo || exploringMap || ui.paneled || ui.resulting || ui.settingUp) && dispatchEvent(new KeyboardEvent("keydown",{code:"Escape"}))],
     [8,toggleMap],[3,recover],[2,() => mode!=="trial" && !paused() && (post.job ? dropPost() : takeParcel())]]) {
     const down = source.buttons[index].pressed;
     if (down && !pad.held.has(index)) action();
@@ -462,6 +506,7 @@ function step() {
     }
   }
   driven += pace*dt;
+  suggest();
   if (ticks%900===0 && Math.random()<0.6 && car.x/scale<1000) sound.play("gull");
   leaveTraces(s,c,forward,pace,pedal);
 }
@@ -1049,6 +1094,12 @@ function updateReadouts() {
 
 // Trade sharpness and flakes for smoothness if this device falls behind. Some displays
 // simply refresh slowly, so a step down that gains nothing is undone and not repeated.
+function setPicture(choice) {
+  pixelCap = choice==="sharp" ? 2560 : choice==="smooth" ? 1000 : 1600;
+  detail = choice==="smooth" ? 0.5 : 1;
+  Object.assign(quality,{count:0,total:0,before:0,settled:choice!=="auto"});
+  resize();
+}
 const quality = {count:0, total:0, before:0, settled:false};
 function watchPace(gap) {
   if (quality.settled || gap>250 || paused()) return;
@@ -1068,6 +1119,8 @@ function watchPace(gap) {
     resize();
   } else if (average<=21) quality.before = 0;
 }
+
+preferences();
 
 let last = 0, elapsed = 0, frames = 0;
 function frame(now) {
