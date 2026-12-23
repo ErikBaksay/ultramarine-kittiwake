@@ -68,14 +68,41 @@ function createPainter(art) {
       for (const y of [66,92]) c.fillRect(26,y,44,3);
     }
     if (extra === "skis") {
-      for (const [x,tone] of [[35,"#f8e04c"],[40.5,"#f8e04c"],[52,"#36c5e8"],[57.5,"#36c5e8"]]) {
-        c.fillStyle = "#0a0e16";
-        c.beginPath(); c.roundRect(x-0.8,41,4.8,79,2); c.fill();
-        c.fillStyle = tone;
-        c.beginPath(); c.roundRect(x,42,3.2,77,1.6); c.fill();
-        c.fillStyle = "#1b2130";
-        c.fillRect(x-0.3,78,3.8,8);
+      // Two pairs, birch and white, with wide upturned tips, slim waists and a pole beside each pair.
+      const ski = (x,base,tip) => {
+        c.beginPath();
+        c.moveTo(x-2.3,124);
+        c.bezierCurveTo(x-1.5,100,x-1.5,68,x-2.7,46);
+        c.bezierCurveTo(x-2.7,40,x-1.2,36,x,35);
+        c.bezierCurveTo(x+1.2,36,x+2.7,40,x+2.7,46);
+        c.bezierCurveTo(x+1.5,68,x+1.5,100,x+2.3,124);
+        c.closePath();
+        c.strokeStyle = "#0c111b";
+        c.lineWidth = 1.8;
+        c.stroke();
+        c.fillStyle = base;
+        c.fill();
+        c.save();
+        c.clip();
+        c.fillStyle = tip;
+        c.fillRect(x-4,34,8,15);
+        c.fillRect(x-4,52,8,2.5);
+        c.fillRect(x-4,117,8,8);
+        c.restore();
+        c.fillStyle = "#2a3140";
+        c.fillRect(x-1.3,79,2.6,4);
+        c.fillRect(x-1.3,87,2.6,3);
+      };
+      for (const [x,base,tip] of [[32,"#e9c48c","#b3322b"],[38.6,"#e9c48c","#b3322b"],[57.4,"#f7f9fc","#1f4e8c"],[64,"#f7f9fc","#1f4e8c"]]) ski(x,base,tip);
+      for (const x of [45,51]) {
+        c.fillStyle = "#c9d2de";
+        c.fillRect(x-0.6,50,1.2,62);
+        c.fillStyle = "#11161f";
+        c.fillRect(x-1.2,104,2.4,11);
+        c.beginPath(); c.arc(x,54,2.4,0,7); c.fill();
       }
+      c.fillStyle = "#11161f";
+      for (const y of [67,93]) c.fillRect(27,y,42,1.6);
     }
     if (extra === "tree") {
       const tones = ["#123d2b","#1b553a","#27704b"];
