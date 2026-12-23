@@ -236,9 +236,13 @@ function createInterface(actions) {
   };
   $("leave").onclick = () => actions.start("free");
 
+  // A second request during a fade is ignored, so an eager double press starts one thing.
+  let fading = false;
   function fade(work) {
+    if (fading) return;
+    fading = true;
     $("fade").classList.add("on");
-    setTimeout(() => { work(); $("fade").classList.remove("on"); },380);
+    setTimeout(() => { fading = false; work(); $("fade").classList.remove("on"); },380);
   }
 
   return {

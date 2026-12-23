@@ -8,7 +8,7 @@ Open [index.html](index.html) directly in a modern browser. Keep the script, sty
 
 Flatpak and Snap browsers usually cannot read the neighbouring files when a page is opened directly. For those, run `python3 -m http.server 8090 --bind 127.0.0.1` in this folder and open [localhost:8090](http://localhost:8090/).
 
-- **Free drive.** Explore sixty connected roads while the evening passes from golden hour to a night of northern lights and back.
+- **Free drive.** Explore over seventy connected roads while the evening passes from golden hour to a night of northern lights and back.
 - **Post run.** Follow the gold arrows and stop in the ring. Arrive on time with the parcel intact to build a streak.
 - **Timed runs.** Five routes with gates, splits, a best-run ghost and three medals each. The clock starts when you touch a pedal.
 - **Slides and close passes.** Chain them for a growing multiplier. A hard knock loses the chain.
@@ -25,6 +25,7 @@ Flatpak and Snap browsers usually cannot read the neighbouring files when a page
 | Menu | Esc | Menu |
 | Timed runs, garage | T, G | |
 | Photo mode | C | |
+| Move, zoom and leave photo mode | WASD, Q and E, Esc | Left stick, triggers, B |
 | Time of day, horn, driving limits | N, H, B | |
 
 On a phone, drag across **Steer** for fine control. Hold **Gas** and slide your thumb up to **Slide** to drift under power. Hold **Brake** to stop and reverse.

@@ -43,7 +43,7 @@ function reset(x=733*scale, y=620.3*scale, angle=Math.PI/2) {
   touchDrive.clear();
   dirty = true;
   Object.assign(car, {x, y, vx:0, vy:0, angle, steer:0, yawRate:0, shoulder:false, snow:0, bank:0});
-  Object.assign(previous, {x,y,angle});
+  Object.assign(previous, {x,y,angle,leadX:0,leadY:0});
   Object.assign(camera, {leadX:0,leadY:0,speed:0,shake:0});
   throttle = trialAlong = 0;
   braking = false;
@@ -63,7 +63,11 @@ const ui = createInterface({
   sound:name => sound.play(name),
   wake:() => sound.start(),
   changed() { keys.clear(); touchDrive.clear(); dirty = true; },
-  repaint, preferences, start, dropPost, photo:() => setPhoto(true),
+  repaint, preferences, start, dropPost,
+  photo() {
+    if (exploringMap) toggleMap();
+    setPhoto(true);
+  },
   quit() {
     ui.fade(() => {
       ui.close();
@@ -138,12 +142,15 @@ function toggleMap() {
   exploringMap = !exploringMap;
   ui.flag("mapping",exploringMap);
   ui.node("map-note").hidden = !exploringMap;
+  ui.text("map-note",post.job ? "Pick a road to travel there and hand back the parcel" :
+    mode==="trial" ? "Pick a road to travel there and end the run" : "Pick a road to travel there");
   mapButton.textContent = exploringMap ? "Back" : "Map";
   keys.clear();
   touchDrive.clear();
   dirty = true;
 }
-mapButton.onclick = () => { sound.play("tap"); toggleMap(); };
+// Let go of the button, so a later Space or Enter belongs to the car.
+mapButton.onclick = () => { mapButton.blur(); sound.play("tap"); toggleMap(); };
 
 function setPhoto(on) {
   if (on && (mode==="title" || exploringMap || ui.resulting)) return;
@@ -159,8 +166,8 @@ function movePhoto() {
   const held = (...codes) => Number(codes.some(code => keys.has(code)));
   const pace = 5.2/photo.zoom;
   photo.x += pace*(held("ArrowRight","KeyD")-held("ArrowLeft","KeyA")+pad.turn);
-  photo.y += pace*(held("ArrowDown","KeyS")-held("ArrowUp","KeyW"));
-  photo.zoom = clamp(photo.zoom*(1+0.018*(held("Equal","NumpadAdd","KeyE")-held("Minus","NumpadSubtract","KeyQ"))),0.55,2.6);
+  photo.y += pace*(held("ArrowDown","KeyS")-held("ArrowUp","KeyW")+pad.lift);
+  photo.zoom = clamp(photo.zoom*(1+0.018*(held("Equal","NumpadAdd","KeyE")-held("Minus","NumpadSubtract","KeyQ")+pad.pedal)),0.55,2.6);
   photo.x = clamp(photo.x,view.w/2,worldWidth-view.w/2);
   photo.y = clamp(photo.y,view.h/2,worldHeight-view.h/2);
 }
@@ -192,12 +199,24 @@ ui.node("photo-time").onclick = nextTime;
 ui.node("photo-in").onclick = () => { photo.zoom = clamp(photo.zoom*1.25,0.55,2.6); };
 ui.node("photo-out").onclick = () => { photo.zoom = clamp(photo.zoom/1.25,0.55,2.6); };
 ui.node("photo-done").onclick = () => setPhoto(false);
-canvas.addEventListener("pointermove", e => {
-  if (!photo || !e.buttons) return;
-  const unit = canvas.width/canvas.clientWidth/view.zoom;
-  photo.x -= e.movementX*unit;
-  photo.y -= e.movementY*unit;
+// Drag with one finger or the mouse, pinch with two fingers.
+const grips = new Map();
+canvas.addEventListener("pointerdown", e => {
+  if (!photo) return;
+  canvas.setPointerCapture(e.pointerId);
+  grips.set(e.pointerId,{x:e.clientX,y:e.clientY});
 });
+canvas.addEventListener("pointermove", e => {
+  const grip = grips.get(e.pointerId);
+  if (!photo || !grip) return;
+  const spread = () => { const [a,b] = [...grips.values()]; return Math.hypot(a.x-b.x,a.y-b.y); };
+  const unit = canvas.width/canvas.clientWidth/view.zoom/grips.size, before = grips.size===2 ? spread() : 0;
+  photo.x -= (e.clientX-grip.x)*unit;
+  photo.y -= (e.clientY-grip.y)*unit;
+  Object.assign(grip,{x:e.clientX,y:e.clientY});
+  if (before) photo.zoom = clamp(photo.zoom*spread()/before,0.55,2.6);
+});
+for (const name of ["pointerup","pointercancel","lostpointercapture"]) canvas.addEventListener(name, e => grips.delete(e.pointerId));
 canvas.addEventListener("wheel", e => {
   if (photo) photo.zoom = clamp(photo.zoom*Math.exp(-e.deltaY*0.0012),0.55,2.6);
 },{passive:true});
@@ -211,7 +230,7 @@ function recover() {
   const flip = Math.cos(point.angle-car.angle)<0 ? Math.PI : 0;
   reset(point.x,point.y,point.angle+flip);
 }
-document.querySelector("#reset").onclick = recover;
+document.querySelector("#reset").onclick = e => { e.currentTarget.blur(); recover(); };
 
 function mapBounds() {
   // Keep the entire coastline tappable between the map controls.
@@ -265,7 +284,8 @@ addEventListener("keydown", e => {
     e.preventDefault();
     const list = [...scope.querySelectorAll("button:not(:disabled)")];
     const step = e.code === "ArrowDown" || e.code === "ArrowRight" ? 1 : -1;
-    list.at((list.indexOf(document.activeElement)+step)%list.length)?.focus();
+    const at = list.indexOf(document.activeElement);
+    list.at(at<0 ? Math.min(step,0) : (at+step)%list.length)?.focus();
     return;
   }
   if (e.code === "KeyG") ui.tab === "garage" ? ui.close() : exploringMap || ui.resulting || ui.open("garage");
@@ -287,17 +307,20 @@ document.addEventListener("visibilitychange", () => {
   last = performance.now();
 });
 
-const pad = {turn:0, pedal:0, slide:false, held:new Set()};
+const pad = {turn:0, lift:0, pedal:0, slide:false, held:new Set()};
 function readGamepad() {
   const source = [...(window.navigator.getGamepads?.() ?? [])].find(item => item?.connected && item.mapping==="standard");
-  Object.assign(pad,{turn:0,pedal:0,slide:false});
+  Object.assign(pad,{turn:0,lift:0,pedal:0,slide:false});
   if (!source) return;
-  const x = source.axes[0], strength = Math.max(0,(Math.abs(x)-0.12)/0.88);
-  pad.turn = Math.sign(x)*strength+Number(source.buttons[15].pressed)-Number(source.buttons[14].pressed);
+  const push = value => Math.sign(value)*Math.max(0,(Math.abs(value)-0.12)/0.88);
+  pad.lift = push(source.axes[1]);
+  pad.turn = push(source.axes[0])+Number(source.buttons[15].pressed)-Number(source.buttons[14].pressed);
   pad.pedal = source.buttons[7].value-source.buttons[6].value;
   if (Math.abs(pad.pedal)<0.04) pad.pedal = 0;
   pad.slide = source.buttons[0].pressed || source.buttons[5].pressed;
-  for (const [index,action] of [[9,() => ui.node("menu").click()],[8,toggleMap],[3,recover],[2,() => mode!=="trial" && !paused() && (post.job ? dropPost() : takeParcel())]]) {
+  for (const [index,action] of [[9,() => photo ? setPhoto(false) : ui.node("menu").click()],
+    [1,() => (photo || exploringMap || ui.paneled || ui.resulting) && dispatchEvent(new KeyboardEvent("keydown",{code:"Escape"}))],
+    [8,toggleMap],[3,recover],[2,() => mode!=="trial" && !paused() && (post.job ? dropPost() : takeParcel())]]) {
     const down = source.buttons[index].pressed;
     if (down && !pad.held.has(index)) action();
     down ? pad.held.add(index) : pad.held.delete(index);
@@ -332,6 +355,8 @@ function step() {
   previous.x = car.x;
   previous.y = car.y;
   previous.angle = car.angle;
+  previous.leadX = camera.leadX;
+  previous.leadY = camera.leadY;
   let bump = events.hit;
   if (pedal || car.vx || car.vy) {
     drive(car, turn, pedal, touchDrive.slide || pad.slide || keys.has("Space"), dt);
@@ -433,7 +458,13 @@ function stepTrial(pedal) {
   if (outcome.prize) profile.earn(outcome.prize);
   touchDrive.clear();
   keys.clear();
-  setTimeout(() => { if (mode==="trial" && trials.finished) ui.result(event,outcome); },700);
+  setTimeout(() => {
+    if (mode!=="trial" || !trials.finished) return;
+    if (exploringMap) toggleMap();
+    if (photo) setPhoto(false);
+    ui.close();
+    ui.result(event,outcome);
+  },700);
 }
 
 function leaveTraces(s,c,forward,pace,pedal) {
@@ -478,7 +509,7 @@ function leaveTraces(s,c,forward,pace,pedal) {
 function resize() {
   dirty = true;
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const ratio = Math.min(devicePixelRatio, 2, pixelCap/w, pixelCap*0.75/h);
+  const ratio = Math.min(devicePixelRatio, 2, pixelCap/Math.max(w,h), pixelCap*0.75/Math.min(w,h));
   canvas.width = Math.round(w*ratio);
   canvas.height = Math.round(h*ratio);
 }
@@ -839,8 +870,9 @@ function render(blend) {
     focusX = photo.x;
     focusY = photo.y;
   } else {
-    focusX += clamp(camera.leadX,-0.19*w/zoom,0.19*w/zoom);
-    focusY += clamp(camera.leadY,-0.15*h/zoom,0.15*h/zoom);
+    const leadX = previous.leadX+(camera.leadX-previous.leadX)*blend, leadY = previous.leadY+(camera.leadY-previous.leadY)*blend;
+    focusX += clamp(leadX,-0.19*w/zoom,0.19*w/zoom);
+    focusY += clamp(leadY,-0.15*h/zoom,0.15*h/zoom);
     if (camera.shake>0.1) {
       focusX += Math.sin(ticks*2.1)*camera.shake;
       focusY += Math.cos(ticks*2.7)*camera.shake;
@@ -852,6 +884,7 @@ function render(blend) {
   view.x = clamp(focusX-view.w/2,0,Math.max(0,worldWidth-view.w));
   view.y = clamp(focusY-view.h/2,0,Math.max(0,worldHeight-view.h));
   const {x,y} = view;
+  if (!paused()) traffic.settle(blend);
   ctx.globalAlpha = 1;
   ctx.setTransform(zoom,0,0,zoom,-x*zoom,-y*zoom);
   terrain(x,y,view.w,view.h);
@@ -874,7 +907,7 @@ function render(blend) {
   if (!title) {
     sources.push({x:cx,y:cy,size:62,power:0.42},{x:cx+Math.sin(angle)*11,y:cy-Math.cos(angle)*11,angle,size:270,power:1});
     for (const item of traffic.active) {
-      sources.push({x:item.x+item.forwardX*item.length*0.42,y:item.y+item.forwardY*item.length*0.42,angle:item.angle+item.spin,size:185,power:0.8*item.alpha});
+      sources.push({x:item.drawX+item.forwardX*item.length*0.42,y:item.drawY+item.forwardY*item.length*0.42,angle:item.angle+item.spin,size:185,power:0.8*item.alpha});
     }
   }
   for (const item of lanterns.items) {
@@ -894,7 +927,7 @@ function render(blend) {
     if (item.lit) atmosphere.glint(ctx,"gold",item.x,item.y-2,(13+item.flare*50)*(1+0.05*Math.sin(seconds*7+item.x)),0.45+0.5*lights+item.flare);
   }
   if (!title) {
-    for (const item of traffic.active) carGlow(item,item.x,item.y,item.angle+item.spin,item.length,item.braking && item.speed>4);
+    for (const item of traffic.active) carGlow(item,item.drawX,item.drawY,item.angle+item.spin,item.length,item.braking && item.speed>4);
     carGlow(car,cx,cy,angle,27,braking);
     if (profile.state.extra==="tree" && lights>0.1) {
       for (let i=0; i<9; i++) {

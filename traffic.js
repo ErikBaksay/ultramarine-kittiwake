@@ -33,12 +33,15 @@ function createTraffic(navigator, stops) {
         look:Math.floor(Math.random()*32), length:van ? 34 : 27
       });
       locate(vehicle);
+      Object.assign(vehicle,{lastX:vehicle.x,lastY:vehicle.y,drawX:vehicle.x,drawY:vehicle.y});
       return;
     }
   }
 
   function locate(vehicle) {
     const p = vehicle.route.sample(vehicle.distance);
+    vehicle.lastX = vehicle.x;
+    vehicle.lastY = vehicle.y;
     vehicle.angle = vehicle.route.heading(vehicle.distance,18);
     vehicle.forwardX = Math.sin(vehicle.angle);
     vehicle.forwardY = -Math.cos(vehicle.angle);
@@ -47,19 +50,20 @@ function createTraffic(navigator, stops) {
     vehicle.y = p.y+vehicle.forwardX*lane+vehicle.shoveY;
   }
 
-  for (let i=0; i<count; i++) vehicles.push({route:null,wait:0});
+  for (let i=0; i<count; i++) vehicles.push({route:null,wait:0,fresh:true});
 
   // Returns what happened this step so scoring and sound can react.
   function step(dt, car, enabled) {
     const events = {hit:0, near:0, horn:false};
     let placed = false;
     for (const vehicle of vehicles) {
-      if (!enabled) { vehicle.route = null; continue; }
+      if (!enabled) { Object.assign(vehicle,{route:null,wait:0,fresh:true}); continue; }
       if (!vehicle.route) {
         vehicle.wait -= dt;
         if (vehicle.wait>0 || placed) continue;
         placed = true;  // Route at most one new driver in a step.
-        place(vehicle,car,!vehicle.wait);
+        place(vehicle,car,vehicle.fresh);  // The first drivers may already be close by.
+        vehicle.fresh = false;
         vehicle.wait = 0.5+Math.random();
         continue;
       }
@@ -142,12 +146,21 @@ function createTraffic(navigator, stops) {
     looks = {cars:colors.map(color => painter.paint(color)), vans:["#c92f28","#f0ead9","#2b5f86"].map(painter.van)};
   }
 
+  // Glide between physics steps on displays that refresh faster than 60 Hz.
+  function settle(blend) {
+    for (const vehicle of vehicles) {
+      if (!vehicle.route) continue;
+      vehicle.drawX = vehicle.lastX+(vehicle.x-vehicle.lastX)*blend;
+      vehicle.drawY = vehicle.lastY+(vehicle.y-vehicle.lastY)*blend;
+    }
+  }
+
   function draw(ctx) {
     if (!looks.cars) return;
     for (const vehicle of vehicles) {
       if (!vehicle.route) continue;
       ctx.save();
-      ctx.translate(vehicle.x,vehicle.y);
+      ctx.translate(vehicle.drawX,vehicle.drawY);
       ctx.rotate(vehicle.angle+vehicle.spin);
       ctx.globalAlpha = vehicle.alpha*0.42;
       ctx.fillStyle = "#141a33";
@@ -161,5 +174,5 @@ function createTraffic(navigator, stops) {
     }
   }
 
-  return {step, draw, setLooks, get active() { return vehicles.filter(v => v.route); }};
+  return {step, settle, draw, setLooks, get active() { return vehicles.filter(v => v.route); }};
 }

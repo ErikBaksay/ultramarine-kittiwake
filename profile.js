@@ -21,7 +21,9 @@ const profile = (() => {
     pending = 0;
     try { localStorage.setItem(key,JSON.stringify(state)); } catch {}
   }
+  // Phones may close a hidden page without another event.
   addEventListener("pagehide", write);
+  globalThis.document?.addEventListener("visibilitychange", () => { if (document.hidden && pending) write(); });
   return {
     state,
     save() { pending ||= setTimeout(write,400); },

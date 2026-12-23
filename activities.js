@@ -22,6 +22,16 @@ function createAddresses(navigator) {
 function createPost(navigator,stops) {
   let job = null, previous = null, stray = 0;
 
+  // Doubling back costs a few seconds, so parcels allow for each hairpin on the way.
+  function hairpins(route) {
+    let count = 0;
+    for (let d=40; d<route.length-40; d+=10) {
+      const turn = route.heading(d+30,12)-route.heading(d-30,12);
+      if (Math.cos(turn)<-0.17) { count++; d += 80; }
+    }
+    return count;
+  }
+
   function next(car,streak=0) {
     const choices = [];
     for (const stop of stops) {
@@ -45,7 +55,7 @@ function createPost(navigator,stops) {
     const {stop,route} = best;
     job = {
       stop, route, left:route.length, total:route.length, condition:100, elapsed:0, style:0,
-      limit:Math.round(route.length/92+10), arriving:false
+      limit:Math.round(route.length/92+10+hairpins(route)*2.5), arriving:false
     };
     previous = stop;
     stray = 0;
