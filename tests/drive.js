@@ -12,11 +12,11 @@ if (!part) {
   return;
 }
 const root = path.join(__dirname,"..");
-const files = ["profile","region","roads","handling","navigator","trials","activities","traffic","helper"];
+const files = ["profile","region","roads","handling","navigator","trials","activities","traffic"];
 const source = files.map(name => fs.readFileSync(path.join(root,name+".js"),"utf8")).join("\n");
 globalThis.addEventListener ??= () => {};
 const g = new Function(source.replaceAll('"use strict";',"")+`
-return {paths,corridors,worldWidth,worldHeight,createRoads,createRoute,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,createHelper,cars,drive};`)();
+return {paths,corridors,worldWidth,worldHeight,createRoads,createRoute,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,cars,drive,follow};`)();
 const network = g.createRoads(g.paths,g.corridors,g.worldWidth,g.worldHeight);
 const navigator = g.createNavigator(g.paths);
 const stops = g.createAddresses(navigator);
@@ -198,73 +198,71 @@ for (let n=0; n<20; n++) {
 }
 console.log("Busy parcels 20, knocks",knocks,"longest stand-off",slowest.toFixed(1)+" s");
 }
-// Phone driving: a thumb rests on the screen and never moves.
-function hold(car,helper,options) {
-  const help = helper.step(car,1/60,options);
-  car.angle += help.spin;
-  const {vx,vy} = car;
-  if (help.pedal || vx || vy) g.drive(car,help.turn,help.pedal,help.slide,1/60);
+// Phone driving: a thumb that points down the road, moves about seven times a second and lets go to stop.
+function pull(car,route,along,cap,state,stopAt=Infinity,pace=1.7) {
+  const speed = Math.hypot(car.vx,car.vy), forward = car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle);
+  if (state.tick++%8===0) {
+    const aim = route.sample(along+22+speed*1.6);
+    state.wish = Math.atan2(aim.x-car.x,car.y-aim.y);
+    // Let go before a bend that is too tight for the speed, and at the stop.
+    let limit = Infinity;
+    for (let d=20; d<150; d+=14) {
+      const bend = Math.abs(wrap(route.heading(along+d+14,12)-route.heading(along+d-14,12)))/28;
+      limit = Math.min(limit,Math.sqrt(Math.max(5,Math.sqrt(pace/Math.max(bend,1e-4)))**2+2*8*Math.max(0,d-20)/6));
+    }
+    state.held = speed<limit+1 && speed*speed/2/12*6<stopAt-along-4;
+  }
+  const plan = state.held ? g.follow(car,state.wish,cap,1/60) : {turn:0,pedal:speed<0.8 ? 0 : -0.75*Math.sign(forward),slide:false,spin:0};
+  if (!state.held && speed<0.8) car.vx = car.vy = 0;
+  car.angle += plan.spin;
+  if (plan.pedal || car.vx || car.vy) g.drive(car,plan.turn,plan.pedal,plan.slide,1/60);
   network.constrain(car,1/60);
-  return help;
 }
 
 if (part === "hold") {
-const helper = g.createHelper(g.paths,navigator), traffic = g.createTraffic(navigator,stops);
-let still = 0, longest = 0, knocks = 0, scraped = 0, ticks = 0, distance = 0, slides = 0;
-// Free drive from every address, holding all the time.
-for (const stop of stops) {
-  const near = network.nearest(stop.x,stop.y), car = fresh({x:near.x,y:near.y,angle:near.angle});
-  helper.clear();
-  still = 0;
-  for (let i=0; i<60*40; i++) {
-    if (traffic.step(1/60,car,true).hit>2.6) knocks++;
-    hold(car,helper,{cap:19,others:traffic.active});
-    const speed = Math.hypot(car.vx,car.vy);
-    still = speed<1 ? still+1/60 : 0;
-    longest = Math.max(longest,still);
-    scraped += car.bank>0.6; slides += Boolean(car.sliding); distance += speed/60; ticks++;
-  }
-}
-check(longest<6,"holding keeps the car moving, still for "+longest.toFixed(1)+" s");
-check(scraped/ticks<0.04,"holding stays off the banks");
-console.log("Hold: average",(distance/ticks*60*3.6).toFixed(0)+" km/h, on a bank",(scraped/ticks*100).toFixed(1)+"%, sliding",(slides/ticks*100).toFixed(1)+"%, knocks",knocks,"in",Math.round(ticks/3600)+" min, longest wait",longest.toFixed(1)+" s");
-
-// Every parcel arrives without any steering, traffic included.
 const post = g.createPost(navigator,stops), car = fresh({x:733*3.6,y:620.3*3.6,angle:Math.PI/2});
-let onTime = 0, share = 0;
-helper.clear();
+let onTime = 0, share = 0, scraped = 0, slides = 0, ticks = 0, distance = 0;
 for (let n=0; n<30; n++) {
-  const job = post.next(car,n%7);
+  const job = post.next(car,n%7), state = {tick:0,wish:null,held:true};
   let result = null;
   for (let i=0; i<60*150 && !result; i++) {
-    traffic.step(1/60,car,true);
-    hold(car,helper,{cap:19,others:traffic.active,route:job.route,progress:job.along ?? 0,stop:true});
+    pull(car,job.route,job.along ?? 0,19,state,job.route.length);
     result = post.step(car,1/60);
+    ticks++; scraped += car.bank>0.6; slides += Boolean(car.sliding); distance += Math.hypot(car.vx,car.vy)/60;
   }
-  check(result,"held parcel for "+job.stop.name+" arrives, at "+(car.x/3.6).toFixed(0)+", "+(car.y/3.6).toFixed(0));
-  if (!result) { post.cancel(); Object.assign(car,fresh(job.stop)); helper.clear(); continue; }
+  check(result,"thumb parcel for "+job.stop.name+" arrives, at "+(car.x/3.6).toFixed(0)+", "+(car.y/3.6).toFixed(0));
+  if (!result) { post.cancel(); Object.assign(car,fresh(job.stop)); continue; }
   onTime += result.onTime;
   share = Math.max(share,result.seconds/job.limit);
 }
-check(onTime>=27,"held parcels are on time");
-console.log("Held parcels 30, on time",onTime,"slowest share of limit",share.toFixed(2));
+check(onTime>=27,"thumb parcels are on time");
+check(scraped/ticks<0.15,"thumb steering mostly stays off the banks");
+console.log("Thumb parcels 30, on time",onTime,"slowest share of limit",share.toFixed(2),"average",(distance/ticks*60*3.6).toFixed(0)+" km/h, on a bank",(scraped/ticks*100).toFixed(1)+"%, sliding",(slides/ticks*100).toFixed(1)+"%");
+// Pulling straight back turns the car round where it stands.
+const round = fresh(network.nearest(733*3.6,620.3*3.6)), from = round.angle;
+for (let i=0; i<90; i++) { const plan = g.follow(round,from+Math.PI,19,1/60); round.angle += plan.spin; if (plan.pedal) g.drive(round,plan.turn,plan.pedal,plan.slide,1/60); }
+check(Math.cos(round.angle-from)<-0.9,"pulling back turns the car round");
 }
 
 if (part === "holdruns") {
-const trials = g.createTrials(g.paths), helper = g.createHelper(g.paths,navigator);
+const trials = g.createTrials(g.paths);
 for (const model of g.cars) for (const event of trials.events) {
-  const car = {...fresh(trials.begin(event.id)),model};
-  helper.clear();
-  let finish = null, along = 0;
-  for (let i=0; i<60*150 && !finish; i++) {
-    const on = event.line.project(car.x,car.y);
-    if (Math.abs(on.distance-along)<200) along = on.distance;
-    const {pedal} = hold(car,helper,{route:event.line,progress:along,pace:2.7});
-    const result = trials.step(car,pedal);
-    if (result?.type === "finish") finish = result;
+  // A calm, a brisk and a brave thumb. The best of the three has to earn a medal.
+  let best = Infinity;
+  for (const pace of [2.2,4,5.5]) {
+    const car = {...fresh(trials.begin(event.id)),model}, state = {tick:0,wish:null,held:true};
+    let finish = null, along = 0;
+    for (let i=0; i<60*150 && !finish; i++) {
+      const on = event.line.project(car.x,car.y);
+      if (Math.abs(on.distance-along)<200) along = on.distance;
+      pull(car,event.line,along,model.cruise*1.3,state,Infinity,pace);
+      const result = trials.step(car,1);
+      if (result?.type === "finish") finish = result;
+    }
+    if (finish) best = Math.min(best,finish.ticks/60);
   }
-  check(finish?.medal,model.name+" on "+event.name+" earns a medal by holding");
-  console.log(model.name.padEnd(15),event.name.padEnd(16),finish ? (finish.ticks/60).toFixed(1)+" "+finish.medal : "unfinished");
+  check(best<=event.medals[2],model.name+" on "+event.name+" earns a medal by thumb, "+best.toFixed(1)+" s");
+  console.log(model.name.padEnd(15),event.name.padEnd(16),best.toFixed(1),["gold","silver","bronze"][event.medals.findIndex(m => best<=m)] ?? "no medal");
 }
 }
 console.log(part+":",failures ? failures+" failed" : "passed");

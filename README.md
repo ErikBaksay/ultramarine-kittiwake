@@ -28,11 +28,9 @@ Flatpak and Snap browsers usually cannot read the neighbouring files when a page
 | Move, zoom and leave photo mode | WASD, Q and E, Esc | Left stick, triggers, B |
 | Light, horn, driving limits | N, H, B | Tap the clock for light |
 
-On a phone, hold one thumb anywhere to drive and let go to stop. The car follows the road, slows for bends, slides and passes other cars by itself. Drag towards a side road to take it, or pull back to turn round. Parcels and timed runs follow their own route.
+On a phone, hold one thumb anywhere to drive and let go to stop. Pull in the direction you want to go and the car turns that way, easing off for sharp turns. Pull back to turn round on the spot.
 
-**Driving help** gives keyboards and gamepads the same road following while you are not steering. Choose Full control in Settings to drive everything yourself.
-
-The first start asks for light, driving and graphics, with sensible choices already made. A few short tips then point out the rest while you drive. Everything can be changed later under Menu, Settings.
+The first start asks for light and graphics, with sensible choices already made. A few short tips then point out the rest while you drive. Everything can be changed later under Menu, Settings.
 
 The finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowy shoulders progressively reduce grip, while bridges have firmer edges. All sound and music is synthesised in the browser.
 
@@ -48,7 +46,7 @@ The browser and home screen icons in `assets/` are plain reductions of Erik's [k
 
 ### Checks
 
-`node tests/drive.js` drives every road and timed run, delivers parcels with and without traffic, repeats them with a single resting thumb, and confirms that all addresses and lanterns can be reached.
+`node tests/drive.js` drives every road and timed run, delivers parcels with and without traffic, repeats them with one-thumb steering, and confirms that all addresses and lanterns can be reached.
 
 | Document | What to find there |
 | --- | --- |

@@ -71,9 +71,6 @@ function createInterface(actions) {
     time:["Light",[["auto","Changing"],["golden","Golden"],["dusk","Dusk"],["night","Night"]],{
       auto:"A full day and night passes as you drive.", golden:"Always low, warm sun.",
       dusk:"Always blue evening with lit windows.", night:"Always dark, with headlights and northern lights."}],
-    help:["Driving",[[true,"Easy"],[false,"Full control"]],{
-      true:"The car follows the road and slows for bends. You steer whenever you like.",
-      false:"You steer, brake and slide by yourself."}],
     picture:["Graphics",[["auto","Automatic"],["sharp","Sharpest"],["smooth","Smoothest"]],{
       auto:"Adjusts itself to this device.", sharp:"Finest detail. Best on a fast device.",
       smooth:"Less detail and snow. Best if driving stutters, or to save battery."}]
@@ -96,8 +93,7 @@ function createInterface(actions) {
   }
   function fillSetup() {
     const box = $("setup-options"), active = [...box.querySelectorAll("button")].indexOf(document.activeElement);
-    // Touch always drives the easy way, so there is nothing to choose.
-    box.replaceChildren(...["time",...(touchOnly.matches ? [] : ["help"]),"picture"].flatMap(field => option(field,fillSetup)));
+    box.replaceChildren(...["time","picture"].flatMap(field => option(field,fillSetup)));
     if (active>=0) box.querySelectorAll("button")[active].focus({preventScroll:true});
   }
   function closeSetup() {
@@ -139,7 +135,7 @@ function createInterface(actions) {
         mode === "title" ? "" : row("Photo mode","Free camera, zoom and time of day","C",actions.photo),
         row("Timed runs","Five roads, a ghost and three medals each","T",() => open("runs")),
         row("Garage","Cars, paint and roof extras","G",() => open("garage")),
-        row("Settings",`${chosen("time")} light, ${chosen("picture").toLowerCase()} graphics, ${state.help ? "easy driving" : "full control"}`,"",() => open("settings"))
+        row("Settings",`${chosen("time")} light, ${chosen("picture").toLowerCase()} graphics`,"",() => open("settings"))
       );
       if (mode !== "title") list.push(row("Title screen","Progress is saved as you go","",actions.quit));
       const medals = Object.values(state.medals).length;
@@ -220,7 +216,7 @@ function createInterface(actions) {
     },
     settings() {
       const rows = [
-        ...option("time"),...option("help"),touchOnly.matches ? el("p",{textContent:"Driving by touch is always easy."}) : "",...option("picture"),
+        ...option("time"),...option("picture"),
         heading("Sound"),segments(onOff,state.sound,change("sound")),
         heading("Music"),segments(onOff,state.music,change("music")),
         heading("Show driving limits"),segments(onOff,actions.bounds(),actions.setBounds),
@@ -228,7 +224,7 @@ function createInterface(actions) {
         heading("Controls")
       ].filter(Boolean);
       const list = el("dl");
-      for (const [name,value] of [["Touch","Hold to drive, drag to turn off"],["Drive","W A S D or arrows"],["Slide","Hold Space and steer"],["Horn","H"],["Back on the road","R"],
+      for (const [name,value] of [["Touch","Hold to drive, pull to steer"],["Drive","W A S D or arrows"],["Slide","Hold Space and steer"],["Horn","H"],["Back on the road","R"],
         ["Parcel","P"],["Timed runs","T"],["Garage","G"],["Map","M"],["Change the light","N"],["Photo mode","C"],["Driving limits","B"],
         ["Gamepad","Triggers, left stick, A to slide"]]) list.append(el("dt",{textContent:name}),el("dd",{textContent:value}));
       return [...rows,list];

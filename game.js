@@ -9,7 +9,6 @@ const post = createPost(roadmap,addressBook);
 const style = createStyle();
 const lanterns = createLanterns(paths,network);
 const atmosphere = createAtmosphere(paths,worldWidth,worldHeight);
-const helper = createHelper(paths,roadmap);
 const sound = createDriveAudio();
 const canvas = document.querySelector("#view");
 const ctx = canvas.getContext("2d", {alpha:false});
@@ -29,7 +28,7 @@ let mode = "title", exploringMap = false, dirty = true;
 let throttle = 0, braking = false, showBounds = false, boundaryPath, boundaryLayer;
 let tryout = null;  // The look on a test drive, the seconds left and where to return.
 let painter, sprite, exhibit, exhibitLength = 27, streak = 0, trialAlong = 0, knock = 0, driven = 0, region = "";
-let detail = 1, pixelCap = 1600, ticks = 0, steered = -9;
+let detail = 1, pixelCap = 1600, ticks = 0;
 const handheld = matchMedia("(pointer:coarse)");
 
 // Tyre marks are short world-space segments. Powder is a pool of soft sprites.
@@ -44,8 +43,6 @@ const paused = () => photo || exploringMap || ui.paneled || ui.resulting || mode
 function reset(x=733*scale, y=620.3*scale, angle=Math.PI/2) {
   keys.clear();
   touchDrive.clear();
-  helper.clear();
-  steered = -9;
   dirty = true;
   Object.assign(car, {x, y, vx:0, vy:0, angle, steer:0, yawRate:0, shoulder:false, snow:0, bank:0});
   Object.assign(previous, {x,y,angle,leadX:0,leadY:0});
@@ -105,7 +102,6 @@ function repaint() {
 }
 function preferences(field) {
   if (field === "time") learn("light");
-  if (field === "help") learn("help");
   if (!field || field === "picture") setPicture(profile.state.picture);
   sound.setSound(profile.state.sound);
   sound.setMusic(profile.state.music);
@@ -115,8 +111,6 @@ function preferences(field) {
 // Small suggestions while driving, each shown once and skipped if the player already found the feature.
 const tips = [
   {id:"light", title:"Pick your light", text:"Golden hour, dusk, night, or let the day pass.", label:"Change light", key:"N", action:() => nextTime()},
-  {id:"help", title:"The car helps you steer", text:"It follows the road until you turn. Prefer full control?", label:"Settings", action:() => ui.open("settings"),
-    ready:() => !handheld.matches && profile.state.help},
   {id:"parcel", title:"Want somewhere to go?", text:"Deliver a parcel and earn kroner.", label:"Take a parcel", key:"P", action:() => { if (!post.job) takeParcel(); },
     ready:() => !post.job},
   {id:"garage", title:"Make the car yours", text:"New cars, paint and roof extras are in the garage.", label:"Garage", key:"G", action:() => ui.open("garage"),
@@ -447,43 +441,19 @@ function puff(x,y,dx,dy,life,size,grow=9) {
   Object.assign(powder[flake++%powder.length],{x,y,dx,dy,life,full:life,size,grow});
 }
 
-// Blend the driving help with what the player asks for. By touch it does everything but choose the way.
-function assist(turn,pedal,slide) {
+// One thumb drives: hold to go, pull to steer, let go to stop.
+function thumb() {
   const speed = Math.hypot(car.vx,car.vy), forward = car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle);
-  if (turn || pedal || slide) touchDrive.used = false;
-  const touch = touchDrive.held || touchDrive.used;
-  if (!touch && !profile.state.help || pedal<0) {
-    helper.clear();
-    return {turn,pedal,slide};
+  if (!touchDrive.held) {
+    if (speed<0.8) car.vx = car.vy = 0;
+    return {turn:0, pedal:speed<0.8 ? 0 : -0.75*Math.sign(forward), slide:false};
   }
-  if (turn) steered = driven;
-  const going = touchDrive.held || pedal>0;
-  const run = mode==="trial" && !trials.finished, {job} = post;
-  const recent = !touch && driven-steered<45;
-  const help = helper.step(car,dt,{
-    wish:touch ? touchDrive.wish : recent ? car.angle : null,
-    fresh:touch ? touchDrive.fresh : recent,
-    back:touch && touchDrive.back(car.angle),
-    manual:!going || Boolean(turn),
-    route:run ? trials.event.line : job?.route ?? null,
-    progress:run ? trialAlong : job?.along ?? 0, stop:!run,
-    cap:touch && !run ? car.model.cruise : Infinity, pace:run ? 2.7 : touch ? 1.7 : 2.3,
-    others:run ? [] : traffic.active, flair:touch
-  });
-  if (help.spin) {
-    car.angle += help.spin;
+  const plan = follow(car,touchDrive.wish,car.model.cruise*(mode==="trial" ? 1.3 : 1),dt);
+  if (plan.spin) {
+    car.angle += plan.spin;
     if (ticks%2===0) puff(car.x-Math.sin(car.angle)*5,car.y+Math.cos(car.angle)*5,(Math.random()-0.5)*32,(Math.random()-0.5)*32,0.7,2);
   }
-  if (touch && !going) {
-    // Letting go rolls to a gentle stop along the road.
-    if (speed<0.8) car.vx = car.vy = 0;
-    return {turn:help.turn, pedal:speed<0.8 ? 0 : -0.4*Math.sign(forward), slide:false};
-  }
-  if (touch) return help;
-  return {
-    turn:turn || (speed>1.5 || going ? help.turn : 0), slide,
-    pedal:pedal ? turn ? speed>help.limit+2 ? 0 : pedal : Math.min(pedal,help.pedal) : 0
-  };
+  return plan;
 }
 
 function step() {
@@ -500,7 +470,8 @@ function step() {
   let pedal = driving ? pad.pedal || Number(keys.has("ArrowUp") || keys.has("KeyW"))
                                   - Number(keys.has("ArrowDown") || keys.has("KeyS")) : -Number(car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle)>0.5);
   let slide = pad.slide || keys.has("Space");
-  if (driving) ({turn,pedal,slide} = assist(turn,pedal,slide));
+  if (turn || pedal || slide) touchDrive.used = false;
+  if (driving && (touchDrive.held || touchDrive.used)) ({turn,pedal,slide} = thumb());
   previous.x = car.x;
   previous.y = car.y;
   previous.angle = car.angle;
@@ -1100,8 +1071,6 @@ function render(blend) {
     drawTarget(post.job.stop);
     drawGuide(post.job.route,post.job.along ?? 0,"#ffcf7f");
   }
-  // Show which way the car will go while the thumb points somewhere.
-  if (touchDrive.wish!==null && helper.line && (mode==="free" || tryout) && !photo) drawGuide(helper.line,helper.along,"#fff");
   if (mode==="trial" && !trials.finished && !photo) {
     trials.draw(ctx,seconds);
     drawGuide(trials.event.line,trialAlong,"#8bffea");

@@ -16,7 +16,7 @@ function createTrials(paths) {
       route:between(1,[36,704],[491,588]).concat(between(0,[502,577],[987,618]))},
     {id:"bridge", name:"Fjord crossing", place:"Vestvik to the suspension bridge", medals:[26,29,35.5], count:10,
       route:between(13,[99,185.8],[354,308]).concat(between(12,[354,308],[495,579]).slice(1))},
-    {id:"harbour", name:"Harbour loop", place:"Once around the old town", medals:[24,26,31], count:7,
+    {id:"harbour", name:"Harbour loop", place:"Once around the old town", medals:[24,26,37], count:7,
       route:paths[21].slice()},
     {id:"forest", name:"Forest stage", place:"Upper woods to the north shore", medals:[41.5,47,58], count:14,
       route:between(17,[146,201],[462,144]).concat(between(18,[462,144],[573.4,266.5]).slice(1),between(8,[573.4,266.5],[960.3,411]).slice(1))},

@@ -1,10 +1,10 @@
 "use strict";
 
-// One thumb anywhere on the picture. Hold to drive, let go to stop, drag towards a side road to take it.
+// One thumb anywhere on the picture. Hold to drive, let go to stop, pull in the direction to drive.
 const touchDrive = (() => {
   const surface = document.querySelector("#view"), stick = document.querySelector("#stick");
   const rest = 16, full = 46;  // Pixels before a drag counts, and the longest pull shown.
-  let pointer = null, originX = 0, originY = 0, wish = null, aimed = -Infinity, back = false, used = false;
+  let pointer = null, originX = 0, originY = 0, wish = null, used = false;
 
   surface.addEventListener("pointerdown", event => {
     if (event.button !== 0 || pointer !== null || document.body.matches(".titled,.mapping,.photo,.paneled,.paused")) return;
@@ -36,20 +36,12 @@ const touchDrive = (() => {
     }
     show(x,y);
     if (pull<rest) { wish = null; return; }
-    const angle = Math.atan2(x,-y);
-    if (wish===null || Math.cos(angle-wish)<0.9) {
-      wish = angle;
-      aimed = performance.now();
-    }
-    // Only a long, deliberate pull asks for a turn round.
-    back = pull>=full-1 && performance.now()-aimed<700;
+    wish = Math.atan2(x,-y);
   });
 
   function clear() {
     if (pointer !== null && surface.hasPointerCapture(pointer)) surface.releasePointerCapture(pointer);
     pointer = wish = null;
-    aimed = -Infinity;
-    back = false;
     stick.classList.remove("down");
   }
   for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
@@ -62,13 +54,6 @@ const touchDrive = (() => {
   return {
     get held() { return pointer !== null; },
     get wish() { return wish; },
-    get fresh() { return performance.now()-aimed<4500; },
-    // True once when the thumb was pulled away from where the car is heading.
-    back(heading) {
-      if (!back || wish===null) return false;
-      back = false;
-      return Math.cos(wish-heading)<-0.77;
-    },
     get used() { return used; },
     set used(value) { used = value; },
     clear

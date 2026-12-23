@@ -68,3 +68,17 @@ function drive(car, turn, pedal, slide, dt) {
   car.x += car.vx * 6 * dt;
   car.y += car.vy * 6 * dt;
 }
+
+// One-thumb driving. The car turns towards `wish`, a direction on the map, or keeps straight on when it is null.
+// It eases off for a sharp turn and swings round on the spot when pulled backwards, so there is no reverse to learn.
+function follow(car, wish, cap, dt) {
+  const speed = Math.hypot(car.vx,car.vy), forward = car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle);
+  const error = wish===null ? 0 : Math.atan2(Math.sin(wish-car.angle),Math.cos(wish-car.angle)), size = Math.abs(error);
+  if (speed<2.5 && size>0.5) return {turn:Math.sign(error), pedal:0, slide:false, spin:Math.sign(error)*Math.min(size,3.6*dt)};
+  const limit = size>1.9 ? 0 : cap*(1-0.45*Math.min(1,Math.max(0,size-0.5)/1.2)), over = speed-limit;
+  return {
+    turn:Math.max(-1,Math.min(1,error*5)), spin:0,
+    pedal:forward<-0.5 ? 1 : over<0 ? Math.min(1,0.12-over*0.7) : over>1.2 ? -Math.min(1,over*0.3) : 0,
+    slide:speed>10 && size>0.8 && size<1.5
+  };
+}

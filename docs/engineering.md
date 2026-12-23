@@ -9,7 +9,7 @@ Plain scripts share one page and load in the order listed in `index.html`. Canva
 | `game.js` | Loop, modes, input, terrain streaming, drawing order and readouts |
 | `atmosphere.js` | Time of day, light map, window glow, water, aurora, snow and birds |
 | `region.js`, `roads.js`, `navigator.js` | [Road data](#road-data), driving limits and shortest routes |
-| `handling.js`, `helper.js`, `controls.js` | Car catalogue and physics, driving help and touch input |
+| `handling.js`, `controls.js` | Car catalogue, physics, one-thumb steering and touch input |
 | `traffic.js`, `activities.js`, `trials.js` | Other drivers, parcels, slides, lanterns and timed runs |
 | `garage.js`, `interface.js`, `audio.js`, `profile.js` | Paint, menus, synthesised sound and saved progress |
 
