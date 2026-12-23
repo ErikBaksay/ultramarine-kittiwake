@@ -38,6 +38,8 @@ The Nordic coast was generated for this project using the approved winter artwor
 
 Window light, the water mask and the coupe's paint mask are derived from that artwork by [tools/bake-atmosphere.py](tools/bake-atmosphere.py). Run it again after changing terrain tiles or roads, then update the tile list in `atmosphere.js` if it reports a different set.
 
+The browser and home screen icons in `assets/` are plain reductions of Erik's [kittiwake icon](docs/references/icon.webp), which is stored losslessly at full size.
+
 ### Checks
 
 `node tests/drive.js` drives every road and timed run, delivers parcels with and without traffic, and confirms that all addresses and lanterns can be reached.
