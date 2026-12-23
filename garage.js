@@ -61,7 +61,7 @@ function createPainter(art) {
       c.drawImage(tape,0,0,width,height);
       c.globalAlpha = 1;
     }
-    // Loads are laid out for the coupe and move to the middle of a longer roof.
+    // Loads are laid out for a short roof and move to the middle of a longer one.
     c.translate(0,height/2-72+model.roof*width/18);
     if (extra === "skis" || extra === "tree") {
       c.fillStyle = "#11161f";
@@ -122,7 +122,7 @@ function createPainter(art) {
     return canvas;
   }
 
-  // A panel van for traffic, drawn at the same scale as the coupe.
+  // A panel van for traffic, drawn at the same scale as the cars.
   function van(color) {
     const canvas = document.createElement("canvas");
     canvas.width = 104;

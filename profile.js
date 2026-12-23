@@ -6,7 +6,7 @@ const profile = (() => {
   const state = {
     kroner:0, deliveries:0, streak:0, bestDrift:0,
     lanterns:[], medals:{},
-    car:"coupe", cars:["coupe"], paint:"ember", paints:["ember"], extra:"none", extras:["none"],
+    car:"fjord", cars:["fjord"], paint:"ember", paints:["ember"], extra:"none", extras:["none"],
     sound:true, music:true, time:"auto", picture:"auto", ready:false, tips:[]
   };
   try {
@@ -15,6 +15,12 @@ const profile = (() => {
       if (typeof saved[name] === typeof value && Array.isArray(saved[name]) === Array.isArray(value)) state[name] = saved[name];
     }
   } catch {}
+  // The first version's coupe is gone. The estate replaces it, with its old price back for anyone who paid.
+  if (state.cars.includes("coupe")) {
+    if (state.cars.includes("fjord")) state.kroner += 300;
+    state.cars = ["fjord",...state.cars.filter(id => id!=="coupe" && id!=="fjord")];
+    if (state.car==="coupe") state.car = "fjord";
+  }
   let pending = 0;
   function write() {
     clearTimeout(pending);

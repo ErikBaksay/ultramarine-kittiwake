@@ -1044,7 +1044,7 @@ function render(blend) {
   }
   atmosphere.drawLight(ctx,view,sources);
   atmosphere.drawGlow(ctx,view,sources);
-  // Keep the coupe readable under bright windows and in deep shade.
+  // Keep the car readable under bright windows and in deep shade.
   if (!title && lights>0.05) {
     ctx.globalAlpha = 0.5*lights;
     drawCar(cx,cy,angle,false);

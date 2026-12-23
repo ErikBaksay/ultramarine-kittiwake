@@ -5,7 +5,7 @@ function createTraffic(navigator, stops) {
   const count = 11, reach = 1500, twoLane = 14.9;
   const vehicles = [];
   let looks = [];
-  const bodies = ["coupe","fjord","coupe","aura","fjord","volt"].map(id => cars.find(car => car.id===id));
+  const bodies = ["fjord","volt","aura"].map(id => cars.find(car => car.id===id));
 
   function place(vehicle, player, anywhere) {
     vehicle.route = null;

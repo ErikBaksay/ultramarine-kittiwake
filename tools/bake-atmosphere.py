@@ -1,8 +1,7 @@
 """Bake night lights and the water mask from the painted Nordvik tiles.
 
 Usage: python3 tools/bake-atmosphere.py [--preview DIR]
-Needs Pillow and NumPy. Writes assets/glow/*.webp, assets/water.webp and
-assets/coupe-body.webp.
+Needs Pillow and NumPy. Writes assets/glow/*.webp and assets/water.webp.
 """
 import re, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -102,14 +101,6 @@ mask[..., :3] = 255
 mask[..., 3] = alpha * 255
 Image.fromarray(mask).save(ROOT / "assets/water.webp", quality=80, method=6)
 print("water share", round(float(water.mean()), 3))
-
-# Split the coupe's paint from its glass and trim so the garage can recolour it.
-coupe = np.asarray(Image.open(ROOT / "assets/coupe.webp").convert("RGBA"), dtype=np.float32)
-r, g, b, a = (coupe[..., c] for c in range(4))
-paint = np.clip(((r - b) / np.maximum(r, 1) - 0.45) / 0.25, 0, 1) * np.clip((r - 50) / 50, 0, 1) * (g > r * 0.18)
-shade = np.clip(r / 232 * 0.86 + np.clip(g - 80, 0, 90) / 90 * 0.3, 0, 1) * 255
-body = np.stack([shade, shade, shade, paint * a], -1).astype(np.uint8)
-Image.fromarray(body).save(ROOT / "assets/coupe-body.webp", lossless=True)
 
 if "--preview" in sys.argv:
     p = Path(sys.argv[sys.argv.index("--preview") + 1])

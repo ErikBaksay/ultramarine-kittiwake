@@ -1,14 +1,12 @@
 "use strict";
 
-// Every car shares the same easy handling. These factors only shade it, with the coupe as 1.
+// Every car shares the same easy handling. These factors only shade it. The first car is the free starter.
 // `swing` is how far the tail comes out in a slide, `care` the share of a knock that reaches the parcel,
 // `cruise` the relaxed touch speed in m/s. Length, height and roof centre are in artwork units, 18 to a car width.
 // `carSize` turns those into world units, so a five metre car sits believably beside a nine metre cabin.
 const carSize = 0.6;
 const cars = [
-  {id:"coupe", name:"Classic coupe", price:0, note:"Light and lively", length:27, tall:27, roof:0,
-    power:1, drag:1, grip:1, swing:1, care:1, cruise:19},
-  {id:"fjord", name:"Fjord estate", price:300, note:"Calm, sure-footed, kind to parcels", length:31, tall:33, roof:1.5,
+  {id:"fjord", name:"Fjord estate", price:0, note:"Calm, sure-footed, kind to parcels", length:31, tall:33, roof:1.5,
     power:1.05, drag:0.98, grip:1.2, swing:0.9, care:0.5, cruise:19},
   {id:"volt", name:"Volt fastback", price:600, note:"Instant pull, playful tail", length:29, tall:33, roof:0.4,
     power:1.4, drag:0.95, grip:1.05, swing:1.08, care:1, cruise:20, electric:true},
@@ -51,13 +49,14 @@ function drive(car, turn, pedal, slide, dt) {
   const steer = car.steer * (0.68 + 0.32 * Math.abs(car.steer));
   const steeringGain = 2.95 * nextSpeed / ((nextSpeed + 2.6) * (1 + nextSpeed / 35));
   const recovery = car.assisted && !assist ? Math.min(1, Math.abs(slip) / 0.5) : 0;
-  const stability = 2.3 - 1.75 * assist + 9 * recovery;
-  const targetYaw = direction * steer * steeringGain * (1 + 0.25 * assist - 0.08 * snow) - slip * stability;
+  // A held slide settles well sideways. Past about 60 degrees the car pushes back, so it never spins round.
+  const stability = 2.3 - 1.75 * assist + 9 * recovery + 5 * assist * Math.max(0, Math.abs(slip) - 1);
+  const targetYaw = direction * steer * steeringGain * (1 + 0.75 * assist - 0.08 * snow) - slip * stability;
   const yawRate = car.yawRate ?? 0;
   car.yawRate = yawRate + (targetYaw - yawRate) * (1 - Math.exp(-(20 - 7 * assist) * dt));
 
   const steeredSlip = slip + car.yawRate * dt;
-  const grip = (15 - 5 * snow) * feel.grip * (1 - 0.76 * feel.swing * assist - 0.72 * recovery) / (1 + 0.017 * nextSpeed);
+  const grip = (15 - 5 * snow) * feel.grip * (1 - assist * (1 - 0.15 / feel.swing) - 0.72 * recovery * (1 - assist)) / (1 + 0.017 * nextSpeed);
   const nextSlip = steeredSlip * Math.exp(-grip * dt);
   car.angle += car.yawRate * dt;
   const travel = car.angle - nextSlip;
@@ -73,12 +72,18 @@ function drive(car, turn, pedal, slide, dt) {
 // It eases off for a sharp turn and swings round on the spot when pulled backwards, so there is no reverse to learn.
 function follow(car, wish, cap, dt) {
   const speed = Math.hypot(car.vx,car.vy), forward = car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle);
-  const error = wish===null ? 0 : Math.atan2(Math.sin(wish-car.angle),Math.cos(wish-car.angle)), size = Math.abs(error);
+  const wrap = a => Math.atan2(Math.sin(a),Math.cos(a));
+  const error = wish===null ? 0 : wrap(wish-car.angle), size = Math.abs(error);
+  // A hard pull at speed throws the tail out. It stays out until the car travels, not just points, the way of the pull.
+  const drift = wish===null ? 0 : wrap(wish-Math.atan2(car.vx,-car.vy));
+  if (forward>9 && Math.abs(drift)<1.9 && (car.assisted ? Math.abs(drift)>0.3 : size>0.8 && size<1.6)) {
+    return {turn:Math.max(-1,Math.min(1,drift*3)), pedal:speed<cap*0.8 ? 1 : 0.4, slide:true, spin:0};
+  }
   if (speed<2.5 && size>0.5) return {turn:Math.sign(error), pedal:0, slide:false, spin:Math.sign(error)*Math.min(size,3.6*dt)};
   const limit = size>1.9 ? 0 : cap*(1-0.45*Math.min(1,Math.max(0,size-0.5)/1.2)), over = speed-limit;
   return {
     turn:Math.max(-1,Math.min(1,error*5)), spin:0,
     pedal:forward<-0.5 ? 1 : over<0 ? Math.min(1,0.12-over*0.7) : over>1.2 ? -Math.min(1,over*0.3) : 0,
-    slide:speed>10 && size>0.8 && size<1.5
+    slide:false
   };
 }
