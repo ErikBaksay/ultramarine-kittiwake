@@ -42,7 +42,7 @@ The Fjord, Volt and Aura are original designs generated for this project. [tools
 
 Window light and the water mask are derived from that artwork by [tools/bake-atmosphere.py](tools/bake-atmosphere.py). Run it again after changing terrain tiles or roads, then update the tile list in `atmosphere.js` if it reports a different set.
 
-The browser and home screen icons in `assets/` are plain reductions of Erik's [kittiwake icon](docs/references/icon.webp), which is stored losslessly at full size.
+The browser and home screen icons and the menu logo in `assets/` are plain reductions of Erik's [kittiwake icon](docs/references/icon.webp), which is stored losslessly at full size.
 
 ### Checks
 

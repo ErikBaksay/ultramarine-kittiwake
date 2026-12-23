@@ -42,7 +42,7 @@
     </div>
     <p id="keys"><kbd>W A S D</kbd> drive <kbd>Space</kbd> slide <kbd>P</kbd> parcel <kbd>N</kbd> light <kbd>M</kbd> map <kbd>Esc</kbd> menu</p>
     <p id="hold"><b>Hold anywhere to drive</b><span>Pull towards where you want to go. Let go to stop.</span></p>
-    <div id="tip" role="status" hidden><p><b></b><span></span></p><button></button><button aria-label="Dismiss tip">✕</button></div>
+    <div id="tip" class="sheet" role="status" hidden><p><b></b><span></span></p><button class="primary"></button><button aria-label="Dismiss tip">✕</button></div>
   </div>
 
   <p id="map-note" hidden>Pick a road to travel there</p>
@@ -56,7 +56,7 @@
   <div id="stick" aria-hidden="true"><i></i></div>
 
   <main id="title">
-    <svg id="bird" viewBox="0 0 120 52" aria-hidden="true"><path d="M2 14C22 2 42 10 60 34 78 10 98 2 118 14 99 13 82 25 71 47 67 52 53 52 49 47 38 25 21 13 2 14z"/><path class="tip" d="M2 14c6-3.6 12-5.4 18-5.3l-4 5.8C11 13.700 7 13.700 2 14zM118 14c-6-3.6-12-5.4-18-5.3l4 5.8c5-.8 9-.8 14-.5z"/></svg>
+    <img class="logo" src="assets/logo.webp" width="480" height="480" alt="">
     <h2>Ultramarine<br>Kittiwake</h2>
     <p>Three cars, seventy roads and a long blue evening on the Nordvik coast.</p>
     <div id="choices">
@@ -68,30 +68,33 @@
     </div>
   </main>
 
-  <section id="setup" hidden role="dialog" aria-label="Before you set off">
+  <section id="setup" class="sheet" hidden role="dialog" aria-label="Before you set off">
+    <img class="logo" src="assets/logo.webp" width="480" height="480" alt="">
     <h2>Before you set off</h2>
     <div id="setup-options"></div>
-    <button id="setup-go">Start driving</button>
+    <button id="setup-go" class="primary">Start driving</button>
     <p>Change any of this later under Menu, Settings.</p>
   </section>
 
-  <aside id="panel" hidden aria-label="Menu">
+  <aside id="panel" class="sheet" hidden aria-label="Menu">
     <div id="tabs" role="tablist">
-      <button role="tab" data-tab="drive">Drive</button>
-      <button role="tab" data-tab="runs">Runs</button>
-      <button role="tab" data-tab="garage">Garage</button>
-      <button role="tab" data-tab="settings">Settings</button>
-      <button id="close" aria-label="Close menu">✕</button>
+      <p id="brand"><img class="logo" src="assets/logo.webp" width="480" height="480" alt=""><span>Ultramarine <br>Kittiwake</span></p>
+      <button role="tab" data-tab="drive"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><circle cx="10" cy="10" r="2"/><path d="M2.700 8.700 8 9.700M17.300 8.700 12 9.700M10 12v5.500"/></svg>Drive</button>
+      <button role="tab" data-tab="runs"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="11.500" r="6.500"/><path d="M10 8v3.500l2.300 1.500M8 2.200h4M10 2.200V5"/></svg>Runs</button>
+      <button role="tab" data-tab="garage"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15.500v-4.700l1.800-5A1.500 1.500 0 0 1 6.200 4.800h7.600a1.500 1.500 0 0 1 1.400 1l1.800 5v4.700h-2.500v-1.700h-9v1.700zM3.200 10.300h13.600M5.800 12.200h.9M13.300 12.200h.9"/></svg>Garage</button>
+      <button role="tab" data-tab="settings"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg>Settings</button>
+      <p id="wallet"><b></b><span>to spend</span></p>
     </div>
+    <button id="close" aria-label="Close menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 2l10 10M12 2 2 12"/></svg></button>
     <div id="page"></div>
   </aside>
 
-  <section id="result" hidden aria-label="Run result">
+  <section id="result" class="sheet" hidden aria-label="Run result">
     <i id="medal"></i>
     <h2 id="result-time"></h2>
     <p id="result-note"></p>
     <ol id="result-medals"></ol>
-    <div><button id="again">Try again</button><button id="onward">Next run</button><button id="leave">Free drive</button></div>
+    <div><button id="again" class="primary">Try again</button><button id="onward">Next run</button><button id="leave">Free drive</button></div>
   </section>
   <div id="fade" aria-hidden="true"></div>
 

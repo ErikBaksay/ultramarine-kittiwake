@@ -49,7 +49,16 @@ function createInterface(actions) {
   const row = (title,note,end,action) => {
     const node = el("button",{className:"row",onclick:() => { actions.tap(); action(); }},
       el("span",{},title,el("small",{textContent:note})));
-    if (end) node.append(typeof end === "string" ? el("em",{textContent:end}) : end);
+    if (end) node.append(typeof end === "string" ? el(end.length>3 ? "em" : "kbd",{textContent:end}) : end);
+    return node;
+  };
+  const group = (...items) => el("div",{className:"group"},...items.filter(Boolean));
+  const title = value => el("h2",{textContent:value});
+  const primary = (label,action) => el("button",{className:"primary",textContent:label,onclick:() => { actions.tap(); action(); }});
+  const toggle = (name,note,on,choose) => {
+    const node = row(name,note,el("i",{className:"switch"}),() => { choose(!on); refresh(); });
+    node.setAttribute("role","switch");
+    node.setAttribute("aria-checked",String(on));
     return node;
   };
   const medal = place => el("i",{className:"medal "+(place ?? "")});
@@ -65,7 +74,6 @@ function createInterface(actions) {
   };
 
   // The choices that matter most, each with a line on what the current one does.
-  const onOff = [[true,"On"],[false,"Off"]];
   const change = field => value => { state[field] = value; profile.save(); actions.preferences(field); };
   const main = {
     time:["Light",[["auto","Changing"],["golden","Golden"],["dusk","Dusk"],["night","Night"]],{
@@ -77,9 +85,8 @@ function createInterface(actions) {
   };
   const option = (field,after) => {
     const [name,options,notes] = main[field];
-    return [heading(name),segments(options,state[field],change(field),after),el("p",{textContent:notes[state[field]]})];
+    return {name,note:notes[state[field]],control:segments(options,state[field],change(field),after)};
   };
-  const chosen = field => main[field][1].find(([value]) => value===state[field])[1];
   const touchOnly = matchMedia("(pointer:coarse)");
 
   let setupDone = null;
@@ -93,7 +100,10 @@ function createInterface(actions) {
   }
   function fillSetup() {
     const box = $("setup-options"), active = [...box.querySelectorAll("button")].indexOf(document.activeElement);
-    box.replaceChildren(...["time","picture"].flatMap(field => option(field,fillSetup)));
+    box.replaceChildren(...["time","picture"].map(field => {
+      const {name,note,control} = option(field,fillSetup);
+      return el("div",{className:"choice"},heading(name),control,el("p",{textContent:note}));
+    }));
     if (active>=0) box.querySelectorAll("button")[active].focus({preventScroll:true});
   }
   function closeSetup() {
@@ -123,43 +133,39 @@ function createInterface(actions) {
   const pages = {
     drive() {
       const {job,mode} = actions.status();
-      if (mode === "test") return [heading("Test drive"),row("Resume","Back to the car","Esc",close),
-        row("Back to the garage","End the test drive","G",actions.endTry)];
-      const list = [heading("On the road")];
-      if (mode !== "title") list.push(row("Resume","Back to the car","Esc",close));
-      list.push(
-        mode === "title" || mode === "trial"
-          ? row("Free drive","No clock, no destination","",() => actions.start("free")) : "",
-        job ? row("Hand back the parcel",`For ${job.stop.name}`,"P",() => { actions.dropPost(); close(); })
-          : row("Take a parcel","Follow the gold arrows and stop in the ring","P",() => actions.start("post")),
-        mode === "title" ? "" : row("Photo mode","Free camera, zoom and time of day","C",actions.photo),
-        row("Timed runs","Five roads, a ghost and three medals each","T",() => open("runs")),
-        row("Garage","Cars, paint and roof extras","G",() => open("garage")),
-        row("Settings",`${chosen("time")} light, ${chosen("picture").toLowerCase()} graphics`,"",() => open("settings"))
-      );
-      if (mode !== "title") list.push(row("Title screen","Progress is saved as you go","",actions.quit));
-      const medals = Object.values(state.medals).length;
-      const facts = el("dl");
+      if (mode === "test") return [title("Test drive"),primary("Resume",close),
+        group(row("Back to the garage","End the test drive","G",actions.endTry))];
+      const free = () => actions.start("free");
+      const list = [title(mode==="title" ? "Where to?" : "Paused"),mode==="title" ? primary("Free drive",free) : primary("Resume",close),
+        group(
+          job ? row("Hand back the parcel",`For ${job.stop.name}`,"P",() => { actions.dropPost(); close(); })
+            : row("Take a parcel","Follow the gold arrows and stop in the ring","P",() => actions.start("post")),
+          mode==="trial" && row("Free drive","Leave the run and wander","",free),
+          mode!=="title" && row("Photo mode","Free camera, zoom and time of day","C",actions.photo),
+          mode!=="title" && row("Title screen","Progress is saved as you go","",actions.quit)
+        )];
+      const facts = el("dl",{id:"facts"});
       for (const [name,value] of [["Parcels delivered",state.deliveries],["Best delivery streak",state.streak],
         ["Best slide chain",state.bestDrift.toLocaleString("en")],["Lanterns lit",`${actions.lanterns()} of ${actions.lanternTotal}`],
-        ["Medals",`${medals} of ${actions.trials.events.length}`],["Kroner",state.kroner.toLocaleString("en")]]) {
-        facts.append(el("dt",{textContent:name}),el("dd",{textContent:value}));
+        ["Medals",`${Object.values(state.medals).length} of ${actions.trials.events.length}`]]) {
+        facts.append(el("div",{},el("dt",{textContent:name}),el("dd",{textContent:value})));
       }
       list.push(heading("Your winter"),facts);
-      return list.filter(Boolean);
+      return list;
     },
     runs() {
       const {events,format} = actions.trials;
-      return [heading("Timed runs"),el("p",{textContent:"The clock starts when you set off. Your best run comes along as a ghost."}),
-        ...events.map(event => {
+      return [title("Timed runs"),el("p",{textContent:"The clock starts when you set off. Your best run comes along as a ghost."}),
+        group(...events.map(event => {
           const best = event.best?.at(-1);
-          const node = row(event.name,event.place,best ? format(best) : `Gold ${event.medals[0]} s`,() => actions.start("trial",event.id));
+          const node = row(event.name,event.place,el("em",{},best ? format(best) : "No time yet",el("small",{textContent:`Gold ${event.medals[0]} s`})),
+            () => actions.start("trial",event.id));
           node.prepend(medal(best && actions.trials.medal(event,best)));
           return node;
-        })];
+        }))];
     },
     garage() {
-      showroom = el("canvas",{id:"showroom",width:880,height:380});
+      showroom = el("canvas",{id:"showroom",width:1500,height:480});
       const owns = (list,id) => state[list].includes(id);
       const wanted = [[cars,"car","cars"],[paints,"paint","paints"],[extras,"extra","extras"]]
         .filter(([,field,list]) => !owns(list,look[field])).map(([items,field,list]) => [items.find(item => item.id===look[field]),list]);
@@ -167,35 +173,26 @@ function createInterface(actions) {
       const show = () => { actions.repaint(); refresh(); };
 
       // Tapping only shows a thing on the stand. Buying is always its own button.
-      const swatches = (items,field,list) => {
-        const node = el("div",{className:items===cars ? "swatches models" : "swatches"});
+      const status = (item,field,list) => item.id===state[field] ? "Fitted" : owns(list,item.id) ? "Owned" : item.price===null ? item.note : `${item.price} kr`;
+      const picker = (className,items,field,list,fill) => {
+        const node = el("div",{className});
         for (const item of items) {
-          const note = item.id===state[field] ? items===cars ? "Driving" : "Fitted" : owns(list,item.id) ? "Owned" : item.price===null ? item.note : `${item.price} kr`;
           const button = el("button",{onclick:() => {
             actions.tap();
             look = {...look,[field]:item.id};
             if (owns("cars",look.car) && owns("paints",look.paint) && owns("extras",look.extra)) keep();
             show();
           }});
-          if (items===paints) {
-            const color = Array.isArray(item.color) ? `linear-gradient(90deg,${item.color})` : item.color ?? item.swatch;
-            const chip = el("i");
-            chip.style.background = color;
-            button.append(chip);
-          }
-          button.append(el("span",{},item.name,el("small",{textContent:note})));
-          if (items===cars) {
-            button.prepend(actions.portrait(item,look.paint));
-            button.append(el("small",{className:"trait",textContent:item.note}));
-          }
+          fill(button,item,status(item,field,list));
           button.setAttribute("aria-pressed",String(item.id===look[field]));
           node.append(button);
         }
         return node;
       };
+      const label = (button,item,note) => button.append(item.name,el("small",{textContent:note}));
 
       const price = wanted.reduce((sum,[item]) => sum+item.price,0), locked = wanted.find(([item]) => item.price===null);
-      const buy = el("button",{id:"buy",disabled:!wanted.length || Boolean(locked) || price>state.kroner,
+      const buy = el("button",{id:"buy",className:"primary",disabled:!wanted.length || Boolean(locked) || price>state.kroner,
         textContent:!wanted.length ? "Yours" : locked ? locked[0].note : price>state.kroner ? `${price} kr, ${price-state.kroner} to go` : `Buy for ${price} kr`,
         onclick:() => {
           state.kroner -= price;
@@ -204,30 +201,42 @@ function createInterface(actions) {
           keep();
           show();
         }});
-      const names = [cars.find(item => item.id===look.car).name,paints.find(item => item.id===look.paint).name,
-        look.extra==="none" ? "" : extras.find(item => item.id===look.extra).name].filter(Boolean).join(", ");
-      const stage = el("div",{id:"stage"},showroom,el("p",{textContent:names}),el("div",{},
+      const car = cars.find(item => item.id===look.car), paint = paints.find(item => item.id===look.paint), extra = extras.find(item => item.id===look.extra);
+      const stage = el("div",{id:"stage"},showroom,el("div",{},
+        el("p",{},car.name,el("small",{textContent:paint.name+(extra.id==="none" ? "" : `, ${extra.name.toLowerCase()}`)})),
         el("button",{id:"try",textContent:"Test drive, 30 s",onclick:() => { actions.tap(); actions.tryCar(look); }}),buy));
-      return [stage,heading(`${state.kroner.toLocaleString("en")} kr to spend`),
-        el("p",{textContent:"Tap anything to see it on the car. Earn kroner from parcels, slides, lanterns and medals."}),
-        heading("Car"),swatches(cars,"car","cars"),
-        heading("Paint"),swatches(paints,"paint","paints"),
-        heading("Roof"),swatches(extras,"extra","extras")];
+      return [stage,heading("Car"),
+        picker("models",cars,"car","cars",(button,item,note) => {
+          button.append(el("i",{},actions.portrait(item,look.paint)));
+          label(button,item,note);
+          button.append(el("small",{className:"trait",textContent:item.note}));
+        }),
+        heading("Paint"),
+        picker("dots",paints,"paint","paints",(button,item,note) => {
+          button.style.background = Array.isArray(item.color) ? `linear-gradient(135deg,${item.color})` : item.color ?? item.swatch;
+          button.title = `${item.name}, ${note}`;
+          button.setAttribute("aria-label",button.title);
+        }),
+        el("p",{textContent:`${paint.name}. ${status(paint,"paint","paints")}.`}),
+        heading("Roof"),picker("chips",extras,"extra","extras",label),
+        el("p",{textContent:"Earn kroner from parcels, slides, lanterns and medals."})];
     },
     settings() {
-      const rows = [
-        ...option("time"),...option("picture"),
-        heading("Sound"),segments(onOff,state.sound,change("sound")),
-        heading("Music"),segments(onOff,state.music,change("music")),
-        heading("Show driving limits"),segments(onOff,actions.bounds(),actions.setBounds),
-        row("Show the tips again","Short suggestions while you drive","",() => { state.tips = []; profile.save(); close(); toast("Tips are back"); }),
-        heading("Controls")
-      ].filter(Boolean);
-      const list = el("dl");
-      for (const [name,value] of [["Touch","Hold to drive, pull to steer"],["Drive","W A S D or arrows"],["Slide","Hold Space and steer"],["Horn","H"],["Back on the road","R"],
+      const wide = field => {
+        const {name,note,control} = option(field);
+        return el("div",{className:"row wide"},el("span",{},name,el("small",{textContent:note})),control);
+      };
+      const list = el("dl",{id:"shortcuts"});
+      for (const [name,value] of [["Drive","W A S D or arrows"],["Slide","Space and steer"],["Horn","H"],["Back on the road","R"],
         ["Parcel","P"],["Timed runs","T"],["Garage","G"],["Map","M"],["Change the light","N"],["Photo mode","C"],["Driving limits","B"],
-        ["Gamepad","Triggers, left stick, A to slide"]]) list.append(el("dt",{textContent:name}),el("dd",{textContent:value}));
-      return [...rows,list];
+        ["Menu","Esc"]]) list.append(el("div",{},el("dt",{textContent:name}),el("dd",{},el("kbd",{textContent:value}))));
+      return [title("Settings"),group(wide("time"),wide("picture")),
+        group(toggle("Sound","Engine, tyres and weather",state.sound,change("sound")),toggle("Music","A quiet score while you drive",state.music,change("music"))),
+        group(toggle("Driving limits","Outline where the car can go",actions.bounds(),actions.setBounds),
+          row("Show the tips again","Short suggestions while you drive","",() => { state.tips = []; profile.save(); close(); toast("Tips are back"); })),
+        heading("On a phone"),el("p",{textContent:"Hold anywhere to drive and pull to steer. Pull hard at speed to slide. Let go to stop."}),
+        heading("Gamepad"),el("p",{textContent:"Triggers to drive and brake, left stick to steer, A to slide."}),
+        el("div",{className:"keyboard"},heading("Keyboard"),list)];
     }
   };
 
@@ -240,6 +249,7 @@ function createInterface(actions) {
     }
     const top = page.scrollTop, active = [...page.querySelectorAll("button")].indexOf(document.activeElement);
     page.replaceChildren(...pages[tab]());
+    $("wallet").firstElementChild.textContent = `${state.kroner.toLocaleString("en")} kr`;
     page.scrollTop = top;
     if (active>=0) page.querySelectorAll("button")[active]?.focus({preventScroll:true});
     for (const button of $("tabs").querySelectorAll("[data-tab]")) button.setAttribute("aria-selected",String(button.dataset.tab===tab));
@@ -267,23 +277,23 @@ function createInterface(actions) {
     actions.changed();
   }
 
-  // Slowly turn the car on a snowy stand.
+  // Slowly turn the car on a bright studio floor.
   function drawShowroom(sprite,length,seconds) {
     if (!showroom || !sprite) return;
     const c = showroom.getContext("2d");
-    c.clearRect(0,0,880,380);
+    c.clearRect(0,0,1500,480);
     c.save();
-    c.translate(440,196);
-    c.fillStyle = "#dce8f8";
-    c.beginPath(); c.ellipse(0,4,300,168,0,0,7); c.fill();
-    c.fillStyle = "#bccde4";
-    c.beginPath(); c.ellipse(0,0,262,142,0,0,7); c.fill();
-    c.rotate(Math.PI/2+0.35*Math.sin(seconds*0.5));
-    c.fillStyle = "#1c2a4766";
-    c.beginPath(); c.roundRect(-55,-length*5+10,125,length*10,40); c.fill();
+    c.translate(750,240);
+    c.rotate(Math.PI/2+0.22*Math.sin(seconds*0.5));
+    const tall = 206*sprite.height/sprite.width, long = length*206/18;
+    c.fillStyle = "#24344f";
+    c.filter = "blur(16px)";
+    c.globalAlpha = 0.5;
+    c.beginPath(); c.roundRect(-78,-long/2+8,172,long,44); c.fill();
+    c.filter = "none";
+    c.globalAlpha = 1;
     c.imageSmoothingQuality = "high";
-    const tall = 184*sprite.height/sprite.width;
-    c.drawImage(sprite,-92,-tall/2,184,tall);
+    c.drawImage(sprite,-103,-tall/2,206,tall);
     c.restore();
   }
 
