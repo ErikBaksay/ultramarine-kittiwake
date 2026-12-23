@@ -124,7 +124,8 @@ function createTrials(paths) {
     ctx.translate(sample(frame),sample(frame+1));
     ctx.rotate(sample(frame+2));
     ctx.globalAlpha = 0.4;
-    ctx.drawImage(sprite,-9,-13.5,18,27);
+    const tall = 18*sprite.height/sprite.width;
+    ctx.drawImage(sprite,-9,-tall/2,18,tall);
     ctx.restore();
   }
 

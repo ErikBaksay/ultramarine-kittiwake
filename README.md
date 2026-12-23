@@ -13,7 +13,7 @@ Flatpak and Snap browsers usually cannot read the neighbouring files when a page
 - **Timed runs.** Five routes with gates, splits, a best-run ghost and three medals each. The clock starts when you set off.
 - **Slides and close passes.** Chain them for a growing multiplier. A hard knock loses the chain.
 - **Lanterns.** Thirty wait beside the smaller roads. Light them all for the Aurora paint.
-- **Garage.** Spend kroner on paint and roof options. Progress is saved in this browser when local storage is available.
+- **Garage.** Spend kroner on three more cars, paint and roof options. Each car drives a little differently. Progress is saved in this browser when local storage is available.
 
 | Action | Keyboard | Gamepad |
 | --- | --- | --- |
@@ -37,6 +37,8 @@ The finite region uses Canvas 2D with a fixed 60 Hz simulation. Snowy shoulders 
 ### Artwork
 
 The Nordic coast was generated for this project using the approved winter artwork as a style reference. Overlapping detail passes were aligned and blended offline into 64 × 40 tiles. Each contains 192 × 192 pixels and a two-pixel border on every side. Nearby WebP tiles load over a lower-resolution overview. The orange coupe uses Erik's approved overhead sprite. Both are packaged as WebP files.
+
+The Fjord, Volt and Aura are original designs generated for this project. [tools/cut-cars.py](tools/cut-cars.py) cuts them and their paint masks out of the [car sheet](docs/references/cars.webp).
 
 Window light, the water mask and the coupe's paint mask are derived from that artwork by [tools/bake-atmosphere.py](tools/bake-atmosphere.py). Run it again after changing terrain tiles or roads, then update the tile list in `atmosphere.js` if it reports a different set.
 

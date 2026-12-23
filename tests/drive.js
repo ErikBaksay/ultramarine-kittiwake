@@ -16,7 +16,7 @@ const files = ["profile","region","roads","handling","navigator","trials","activ
 const source = files.map(name => fs.readFileSync(path.join(root,name+".js"),"utf8")).join("\n");
 globalThis.addEventListener ??= () => {};
 const g = new Function(source.replaceAll('"use strict";',"")+`
-return {paths,corridors,worldWidth,worldHeight,createRoads,createRoute,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,createHelper,drive};`)();
+return {paths,corridors,worldWidth,worldHeight,createRoads,createRoute,createNavigator,createTrials,createAddresses,createPost,createStyle,createLanterns,createTraffic,createHelper,cars,drive};`)();
 const network = g.createRoads(g.paths,g.corridors,g.worldWidth,g.worldHeight);
 const navigator = g.createNavigator(g.paths);
 const stops = g.createAddresses(navigator);
@@ -252,8 +252,8 @@ console.log("Held parcels 30, on time",onTime,"slowest share of limit",share.toF
 
 if (part === "holdruns") {
 const trials = g.createTrials(g.paths), helper = g.createHelper(g.paths,navigator);
-for (const event of trials.events) {
-  const car = fresh(trials.begin(event.id));
+for (const model of g.cars) for (const event of trials.events) {
+  const car = {...fresh(trials.begin(event.id)),model};
   helper.clear();
   let finish = null, along = 0;
   for (let i=0; i<60*150 && !finish; i++) {
@@ -263,8 +263,8 @@ for (const event of trials.events) {
     const result = trials.step(car,pedal);
     if (result?.type === "finish") finish = result;
   }
-  check(finish?.medal,event.name+" earns a medal by holding");
-  console.log(event.name.padEnd(16),finish ? (finish.ticks/60).toFixed(1)+" "+finish.medal : "unfinished");
+  check(finish?.medal,model.name+" on "+event.name+" earns a medal by holding");
+  console.log(model.name.padEnd(15),event.name.padEnd(16),finish ? (finish.ticks/60).toFixed(1)+" "+finish.medal : "unfinished");
 }
 }
 console.log(part+":",failures ? failures+" failed" : "passed");

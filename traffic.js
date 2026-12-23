@@ -5,6 +5,7 @@ function createTraffic(navigator, stops) {
   const count = 11, reach = 1500, twoLane = 14.9;
   const vehicles = [];
   let looks = [];
+  const bodies = ["coupe","fjord","coupe","aura","fjord","volt"].map(id => cars.find(car => car.id===id));
 
   function place(vehicle, player, anywhere) {
     vehicle.route = null;
@@ -22,7 +23,7 @@ function createTraffic(navigator, stops) {
           && !vehicles.some(v => v.route && v!==vehicle && Math.hypot(v.x-p.x,v.y-p.y)<90)) options.push(d);
       }
       if (!options.length) continue;
-      const van = Math.random()<0.27, distance = options[Math.floor(Math.random()*options.length)];
+      const van = Math.random()<0.27, body = Math.floor(Math.random()*bodies.length), distance = options[Math.floor(Math.random()*options.length)];
       // Leave the road before it narrows to a single lane.
       let end = distance;
       while (end<route.length && route.sample(end).width>twoLane) end += 20;
@@ -30,7 +31,7 @@ function createTraffic(navigator, stops) {
       Object.assign(vehicle, {
         route, distance, end:Math.min(end,route.length), van, jam:0, yielding:0,
         cruise:62+Math.random()*30, speed:55, aside:0, alpha:0, stun:0, shoveX:0, shoveY:0, spin:0, passed:false, honked:0,
-        look:Math.floor(Math.random()*32), length:van ? 34 : 27
+        look:Math.floor(Math.random()*32), body, length:van ? 34 : bodies[body].length
       });
       locate(vehicle);
       Object.assign(vehicle,{lastX:vehicle.x,lastY:vehicle.y,drawX:vehicle.x,drawY:vehicle.y});
@@ -115,7 +116,8 @@ function createTraffic(navigator, stops) {
       // Two circles along each body are enough at this scale.
       const reachB = vehicle.length*0.26, sin = Math.sin(car.angle), cos = Math.cos(car.angle);
       let deepest = 0, nx = 0, ny = 0;
-      for (const a of [-6.5,6.5]) for (const b of [-reachB,reachB]) {
+      const reachA = (car.model?.length ?? 27)*0.24;
+      for (const a of [-reachA,reachA]) for (const b of [-reachB,reachB]) {
         const px = car.x+sin*a-vehicle.x-vehicle.forwardX*b, py = car.y-cos*a-vehicle.y-vehicle.forwardY*b;
         const d = Math.hypot(px,py) || 1, depth = 15-d;
         if (depth>deepest) { deepest = depth; nx = px/d; ny = py/d; }
@@ -145,7 +147,7 @@ function createTraffic(navigator, stops) {
 
   function setLooks(painter) {
     const colors = ["#93a7b8","#e9e4d6","#6b1f2a","#2f5d7c","#3f4a56","#b98b2f","#48705a","#c9d6e2"];
-    looks = {cars:colors.map(color => painter.paint(color)), vans:["#c92f28","#f0ead9","#2b5f86"].map(painter.van)};
+    looks = {cars:colors.map(color => bodies.map(body => painter.paint(body,color))), vans:["#c92f28","#f0ead9","#2b5f86"].map(painter.van)};
   }
 
   // Glide between physics steps on displays that refresh faster than 60 Hz.
@@ -171,7 +173,10 @@ function createTraffic(navigator, stops) {
       ctx.fill();
       ctx.globalAlpha = vehicle.alpha;
       if (vehicle.van) ctx.drawImage(looks.vans[vehicle.look%looks.vans.length],-8.8,-17,17.6,34);
-      else ctx.drawImage(looks.cars[vehicle.look%looks.cars.length],-9,-13.5,18,27);
+      else {
+        const {tall} = bodies[vehicle.body];
+        ctx.drawImage(looks.cars[vehicle.look%looks.cars.length][vehicle.body],-9,-tall/2,18,tall);
+      }
       ctx.restore();
     }
   }

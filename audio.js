@@ -191,10 +191,12 @@ function createDriveAudio() {
 
     const snow = car.snow ?? (car.shoulder ? 1 : 0);
     const load = throttle * (1 - 0.82 * Math.max(0, (shiftEnds - now) / 0.19));
-    const firingRate = 32 + speed * ratios[gear] * 10 + load * 8;
+    // Electric cars hum smoothly instead of working through the gears.
+    const electric = car.model?.electric;
+    const firingRate = electric ? 64 + speed * 8 + throttle * 10 : 32 + speed * ratios[gear] * 10 + load * 8;
     engine.frequency.setTargetAtTime(firingRate, now, 0.065);
     tone.frequency.setTargetAtTime(170 + firingRate * (1.3 + load * 4.4), now, 0.075);
-    exhaust.gain.setTargetAtTime(0.11 + load * 0.25 + Math.min(speed, 34) * 0.002, now, 0.085);
+    exhaust.gain.setTargetAtTime((0.11 + load * 0.25 + Math.min(speed, 34) * 0.002) * (electric ? 0.45 : 1), now, 0.085);
 
     const motion = Math.min(1, speed / 13);
     tread.gain.setTargetAtTime(motion * (0.045 + snow * 0.22), now, 0.09);

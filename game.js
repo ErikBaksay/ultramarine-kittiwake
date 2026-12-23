@@ -15,10 +15,10 @@ const canvas = document.querySelector("#view");
 const ctx = canvas.getContext("2d", {alpha:false});
 const minimap = document.querySelector("#minimap");
 const mini = minimap.getContext("2d");
-const overview = new Image(), coupe = new Image(), coupeBody = new Image();
+const overview = new Image();
+const picture = src => Object.assign(new Image(),{src});
+const art = Object.fromEntries(cars.map(({id}) => [id,{car:picture(`assets/${id}.webp`),body:picture(`assets/${id}-body.webp`)}]));
 overview.src = "assets/overview.webp";
-coupe.src = "assets/coupe.webp";
-coupeBody.src = "assets/coupe-body.webp";
 
 const keys = new Set();
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -27,7 +27,7 @@ const car = {}, camera = {}, previous = {};
 const view = {x:0, y:0, w:1, h:1, zoom:1};
 let mode = "title", exploringMap = false, dirty = true;
 let throttle = 0, braking = false, showBounds = false, boundaryPath, boundaryLayer;
-let painter, sprite, streak = 0, trialAlong = 0, knock = 0, driven = 0, region = "";
+let painter, sprite, exhibit, streak = 0, trialAlong = 0, knock = 0, driven = 0, region = "";
 let detail = 1, pixelCap = 1600, ticks = 0, steered = -9;
 const handheld = matchMedia("(pointer:coarse)");
 
@@ -68,6 +68,10 @@ const ui = createInterface({
   wake:() => sound.start(),
   changed() { keys.clear(); touchDrive.clear(); dirty = true; },
   repaint, preferences, start, dropPost,
+  portrait(model) {
+    const paint = paints.find(item => item.id===profile.state.paint) ?? paints[0];
+    return painter?.paint(model,paint.color,"none",2) ?? "";
+  },
   photo() {
     if (exploringMap) toggleMap();
     setPhoto(true);
@@ -88,7 +92,9 @@ reset();
 function repaint() {
   if (!painter) return;  // The artwork is still loading.
   const paint = paints.find(item => item.id===profile.state.paint) ?? paints[0];
-  sprite = painter.paint(paint.color,profile.state.extra);
+  car.model = cars.find(item => item.id===profile.state.car) ?? cars[0];
+  sprite = painter.paint(car.model,paint.color,profile.state.extra);
+  exhibit = painter.paint(car.model,paint.color,profile.state.extra,2);
   dirty = true;
 }
 function preferences() {
@@ -363,7 +369,7 @@ function assist(turn,pedal,slide) {
     manual:!going || Boolean(turn),
     route:run ? trials.event.line : job?.route ?? null,
     progress:run ? trialAlong : job?.along ?? 0, stop:!run,
-    cap:touch && !run ? 19 : Infinity, pace:run ? 2.7 : touch ? 1.7 : 2.3,
+    cap:touch && !run ? car.model.cruise : Infinity, pace:run ? 2.7 : touch ? 1.7 : 2.3,
     others:run ? [] : traffic.active, flair:touch
   });
   if (help.spin) {
@@ -424,7 +430,7 @@ function step() {
     camera.shake = Math.min(7,bump*0.7);
     sound.play("hit",bump);
     for (let i=0; i<26; i++) puff(car.x+(Math.random()-0.5)*20,car.y+(Math.random()-0.5)*20,(Math.random()-0.5)*110,(Math.random()-0.5)*110,0.5+Math.random()*0.5,2+Math.random()*4);
-    if (post.job) post.damage(bump*2.2);
+    if (post.job) post.damage(bump*2.2*car.model.care);
     const lost = bump>4.5 ? style.lose() : 0;
     if (lost>300) { ui.toast("Chain lost",true); sound.play("lose"); }
   }
@@ -522,7 +528,7 @@ function leaveTraces(s,c,forward,pace,pedal) {
     p.dy *= 0.965;
     p.size += p.grow*dt;
   }
-  if (Math.abs(forward)<8 && ++exhaust%7===0) {
+  if (!car.model.electric && Math.abs(forward)<8 && ++exhaust%7===0) {
     puff(car.x-s*13+c*3,car.y+c*13+s*3,4-s*14+Math.random()*6,c*14-4,0.8,2,8);
   }
   wheels.forEach((wheel,i) => {
@@ -873,7 +879,7 @@ function drawCar(x,y,angle,shadow=true) {
     ctx.rotate(angle);
     ctx.fillStyle = "#171b3b85";
     ctx.beginPath();
-    ctx.roundRect(-7.4,-12.5,14.8,26,4);
+    ctx.roundRect(-7.4,1-car.model.length/2,14.8,car.model.length-1,4);
     ctx.fill();
     ctx.restore();
   }
@@ -881,7 +887,7 @@ function drawCar(x,y,angle,shadow=true) {
   const roll = clamp((car.yawRate ?? 0)*Math.hypot(car.vx,car.vy)*0.018,-0.9,0.9);
   ctx.rotate(angle);
   ctx.translate(-roll,0);
-  ctx.drawImage(sprite,-9,-13.5,18,27);
+  ctx.drawImage(sprite,-9,-car.model.tall/2,18,car.model.tall);
   ctx.restore();
 }
 
@@ -974,7 +980,7 @@ function render(blend) {
   }
   if (!title) {
     for (const item of traffic.active) carGlow(item,item.drawX,item.drawY,item.angle+item.spin,item.length,item.braking && item.speed>4);
-    carGlow(car,cx,cy,angle,27,braking);
+    carGlow(car,cx,cy,angle,car.model.length,braking);
     if (profile.state.extra==="tree" && lights>0.1) {
       for (let i=0; i<9; i++) {
         const along = 9-i*1.8, across = Math.sin(i*2.4)*(3.4-i*0.32);
@@ -1007,7 +1013,7 @@ function updateReadouts() {
   const kmh = Math.hypot(car.vx,car.vy)*3.6;
   ui.text("speed",String(Math.round(kmh)));
   const forward = car.vx*Math.sin(car.angle)-car.vy*Math.cos(car.angle);
-  ui.text("gear",forward<-0.5 ? "R" : kmh<1 ? "N" : String(sound.gear+1));
+  ui.text("gear",forward<-0.5 ? "R" : kmh<1 ? "N" : car.model.electric ? "D" : String(sound.gear+1));
   dial.style.opacity = kmh<1 ? 0 : 1;
   dial.style.strokeDasharray = `${Math.min(100,kmh/1.15).toFixed(1)} 100`;
   ui.flag("sliding",Boolean(car.sliding));
@@ -1082,12 +1088,12 @@ function frame(now) {
     }
   }
   ui.flag("paused",paused());
-  if (ui.paneled) ui.drawShowroom(sprite,now/1000);
+  if (ui.paneled) ui.drawShowroom(exhibit,car.model.length,now/1000);
   sound.update(car,throttle,paused(),atmosphere);
   dirty = false;
 }
-Promise.all([overview.decode(),coupe.decode(),coupeBody.decode()]).then(() => {
-  painter = createPainter(coupe,coupeBody);
+Promise.all([overview,...Object.values(art).flatMap(({car,body}) => [car,body])].map(image => image.decode())).then(() => {
+  painter = createPainter(art);
   traffic.setLooks(painter);
   repaint();
   last = performance.now();

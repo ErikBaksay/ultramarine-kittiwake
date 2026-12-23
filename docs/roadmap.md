@@ -1,5 +1,7 @@
 # Roadmap and decisions
 
+**2026-12-23 · More cars.** Erik generated a fastback, an estate and a saloon as original designs loosely inspired by favourite cars. They share the coupe's easy handling with small factors for pull, drag, grip and slide in `handling.js`. The estate halves parcel damage. Volt and Aura are electric, with a hum and no gears. Prices are 300, 600 and 800 kr. Medal times stay set for the coupe, so later cars make gold a little easier. Traffic uses all four bodies.
+
 **2026-12-23 · One-thumb driving.** Erik found the phone pedals unusable and asked for driving a child could manage. Touch now needs one thumb: hold to go, let go to stop, drag to choose a road. `helper.js` steers along the road graph, limits speed before bends, shares the road with traffic and turns round on the spot. It works through the same physics as before, except for that turn. Touch cruises at up to 68 km/h outside timed runs. Keyboards and gamepads get the help by default and can switch it off. Parcel limits are about a quarter longer. Phones show a slightly wider view.
 
 **2026-12-23 · Missing lanes and polish.** Ten painted lanes joined the road data, including the second summit carriageway, the headland loop and the lanes south of the harbour. They are appended because timed runs refer to roads by position. Limits stop at house fronts but never cut into the painted road. Parcels gain 2.5 seconds for each hairpin on the route. Gamepads can move, zoom and leave photo mode. Phones in portrait render at the same sharpness as in landscape.

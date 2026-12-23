@@ -1,6 +1,6 @@
 "use strict";
 
-// Paint and roof options are composed once from the coupe and its paint mask.
+// Paint and roof options are composed once from a car and its paint mask.
 const paints = [
   {id:"ember", name:"Ember", price:0, color:null, swatch:"#e8480f"},
   {id:"kittiwake", name:"Kittiwake", price:150, color:"#f2f5f8"},
@@ -19,22 +19,25 @@ const extras = [
   {id:"tree", name:"Christmas spruce", price:300}
 ];
 
-function createPainter(coupe, body) {
-  const width = 96, height = 144;
-  const layer = () => {
+// `art` holds {car, body} images by car id. Sprites are 18 units wide and `tall` units long.
+function createPainter(art) {
+  const width = 96;
+  const layer = (height,size) => {
     const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
+    canvas.width = width*size;
+    canvas.height = height*size;
     const c = canvas.getContext("2d");
+    c.scale(size,size);
     c.imageSmoothingQuality = "high";
     return {canvas,c};
   };
 
-  function paint(color, extra="none") {
-    const {canvas,c} = layer();
-    c.drawImage(coupe,0,0,width,height);
+  function paint(model, color, extra="none", size=1) {
+    const {car,body} = art[model.id], height = model.tall*width/18;
+    const {canvas,c} = layer(height,size);
+    c.drawImage(car,0,0,width,height);
     if (color) {
-      const {canvas:coat,c:p} = layer();
+      const {canvas:coat,c:p} = layer(height,size);
       p.drawImage(body,0,0,width,height);
       p.globalCompositeOperation = "multiply";
       if (Array.isArray(color)) {
@@ -45,19 +48,21 @@ function createPainter(coupe, body) {
       p.fillRect(0,0,width,height);
       p.globalCompositeOperation = "destination-in";
       p.drawImage(body,0,0,width,height);
-      c.drawImage(coat,0,0);
+      c.drawImage(coat,0,0,width,height);
     }
     if (extra === "stripes") {
-      const {canvas:tape,c:p} = layer();
+      const {canvas:tape,c:p} = layer(height,size);
       p.fillStyle = "#fff6e6";
       p.fillRect(37,0,8,height);
       p.fillRect(51,0,8,height);
       p.globalCompositeOperation = "destination-in";
       p.drawImage(body,0,0,width,height);
       c.globalAlpha = 0.93;
-      c.drawImage(tape,0,0);
+      c.drawImage(tape,0,0,width,height);
       c.globalAlpha = 1;
     }
+    // Loads are laid out for the coupe and move to the middle of a longer roof.
+    c.translate(0,height/2-72+model.roof*width/18);
     if (extra === "skis" || extra === "tree") {
       c.fillStyle = "#11161f";
       for (const y of [66,92]) c.fillRect(26,y,44,3);

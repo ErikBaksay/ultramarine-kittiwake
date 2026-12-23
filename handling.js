@@ -1,6 +1,21 @@
 "use strict";
 
+// Every car shares the same easy handling. These factors only shade it, with the coupe as 1.
+// `swing` is how far the tail comes out in a slide, `care` the share of a knock that reaches the parcel,
+// `cruise` the relaxed touch speed in m/s. Length and roof centre are in world units.
+const cars = [
+  {id:"coupe", name:"Classic coupe", price:0, note:"Light and lively", length:27, tall:27, roof:0,
+    power:1, drag:1, grip:1, swing:1, care:1, cruise:19},
+  {id:"fjord", name:"Fjord estate", price:300, note:"Calm, sure-footed, kind to parcels", length:31, tall:33, roof:1.5,
+    power:1.05, drag:0.98, grip:1.2, swing:0.9, care:0.5, cruise:19},
+  {id:"volt", name:"Volt fastback", price:600, note:"Instant pull, playful tail", length:29, tall:33, roof:0.4,
+    power:1.4, drag:0.95, grip:1.05, swing:1.08, care:1, cruise:20, electric:true},
+  {id:"aura", name:"Aura saloon", price:800, note:"Smooth, with the highest top speed", length:30, tall:33, roof:0,
+    power:1.2, drag:0.8, grip:1.1, swing:1, care:0.8, cruise:21, electric:true}
+];
+
 function drive(car, turn, pedal, slide, dt) {
+  const feel = car.model ?? cars[0];
   car.steer += (turn - car.steer) * (1 - Math.exp(-19 * dt));
 
   const sin = Math.sin(car.angle);
@@ -15,11 +30,11 @@ function drive(car, turn, pedal, slide, dt) {
 
   const braking = pedal * direction < 0;
   const power = direction > 0
-    ? 11 * (1 - Math.min(0.85, speed / 58))
+    ? 11 * feel.power * (1 - Math.min(0.85, speed / 58))
     : 5.5 * (1 - Math.min(1, speed / 9));
   const acceleration = braking ? -(18 - 6 * snow) : power * (1 - 0.18 * snow);
   const rollingResistance = 0.45 + 1.3 * snow;
-  const drag = 0.055 + 0.0037 * speed + 0.27 * snow;
+  const drag = (0.055 + 0.0037 * speed) * feel.drag + 0.27 * snow;
   const scrub = Math.abs(slip) * (0.11 + 0.13 * assist) + 0.055 * assist;
   const speedChange = Math.abs(pedal) * acceleration - rollingResistance - speed * (drag + scrub);
   const nextSpeed = Math.max(0, speed + speedChange * dt);
@@ -40,7 +55,7 @@ function drive(car, turn, pedal, slide, dt) {
   car.yawRate = yawRate + (targetYaw - yawRate) * (1 - Math.exp(-(20 - 7 * assist) * dt));
 
   const steeredSlip = slip + car.yawRate * dt;
-  const grip = (15 - 5 * snow) * (1 - 0.76 * assist - 0.72 * recovery) / (1 + 0.017 * nextSpeed);
+  const grip = (15 - 5 * snow) * feel.grip * (1 - 0.76 * feel.swing * assist - 0.72 * recovery) / (1 + 0.017 * nextSpeed);
   const nextSlip = steeredSlip * Math.exp(-grip * dt);
   car.angle += car.yawRate * dt;
   const travel = car.angle - nextSlip;

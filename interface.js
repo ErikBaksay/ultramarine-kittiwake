@@ -101,10 +101,10 @@ function createInterface(actions) {
     garage() {
       showroom = el("canvas",{id:"showroom",width:880,height:380});
       const swatches = (items,owned,current,choose) => {
-        const node = el("div",{className:"swatches"});
+        const node = el("div",{className:items===cars ? "swatches models" : "swatches"});
         for (const item of items) {
           const has = owned.includes(item.id);
-          const note = item.id===current ? "Fitted" : has ? "Owned" : item.price===null ? item.note : `${item.price} kr`;
+          const note = item.id===current ? items===cars ? "Driving" : "Fitted" : has ? "Owned" : item.price===null ? item.note : `${item.price} kr`;
           const button = el("button",{disabled:!has && (item.price===null || state.kroner<item.price),
             onclick:() => { actions.tap(); choose(item); }});
           if (items===paints) {
@@ -114,6 +114,11 @@ function createInterface(actions) {
             button.append(chip);
           }
           button.append(el("span",{},item.name,el("small",{textContent:note})));
+          if (items===cars) {
+            const picture = actions.portrait(item);
+            button.prepend(picture);
+            button.append(el("small",{className:"trait",textContent:item.note}));
+          }
           button.setAttribute("aria-pressed",String(item.id===current));
           node.append(button);
         }
@@ -132,6 +137,7 @@ function createInterface(actions) {
       };
       return [showroom,heading(`${state.kroner.toLocaleString("en")} kr to spend`),
         el("p",{textContent:"Earn kroner from parcels, slides, lanterns and medals."}),
+        heading("Car"),swatches(cars,state.cars,state.car,pick("car","cars")),
         heading("Paint"),swatches(paints,state.paints,state.paint,pick("paint","paints")),
         heading("Roof"),swatches(extras,state.extras,state.extra,pick("extra","extras"))];
     },
@@ -186,7 +192,7 @@ function createInterface(actions) {
   }
 
   // Slowly turn the car on a snowy stand.
-  function drawShowroom(sprite,seconds) {
+  function drawShowroom(sprite,length,seconds) {
     if (!showroom || !sprite) return;
     const c = showroom.getContext("2d");
     c.clearRect(0,0,880,380);
@@ -198,9 +204,10 @@ function createInterface(actions) {
     c.beginPath(); c.ellipse(0,0,262,142,0,0,7); c.fill();
     c.rotate(Math.PI/2+0.35*Math.sin(seconds*0.5));
     c.fillStyle = "#1c2a4766";
-    c.beginPath(); c.roundRect(-70,-118,160,262,28); c.fill();
+    c.beginPath(); c.roundRect(-55,-length*5+10,125,length*10,40); c.fill();
     c.imageSmoothingQuality = "high";
-    c.drawImage(sprite,-92,-138,184,276);
+    const tall = 184*sprite.height/sprite.width;
+    c.drawImage(sprite,-92,-tall/2,184,tall);
     c.restore();
   }
 
